@@ -341,7 +341,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   <p>Suis tes blocs, garde tes stats sur tous tes appareils et compare-toi à tes amis.</p>
   <div class="aswitch"><button id="aIn" aria-pressed="true">Connexion</button><button id="aUp" aria-pressed="false">Créer un compte</button></div>
   <form id="aForm">
-   <label id="uRow" hidden>Pseudo (visible par tes amis)<input type="text" id="aUser" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères : a-z, 0-9, . _ -"></label>
+  <label id="uRow" hidden>Pseudo (visible par tes amis)<input type="text" id="aUser" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères : lettres, chiffres et espaces"></label>
   <label id="eRow">E-mail<input type="email" id="aMail" autocomplete="email" required></label>
    <label id="pRow">Mot de passe<input type="password" id="aPass" autocomplete="current-password" minlength="8" required></label>
    <button class="add" type="submit" id="aGo">Se connecter</button>
@@ -805,7 +805,7 @@ $("aForm").addEventListener("submit",async e=>{e.preventDefault();
  try{
   if(mode==="up"){
    const u=$("aUser").value.trim().toLowerCase();
-   if(!/^[a-z0-9_.-]{3,20}$/.test(u)){amsg("Pseudo : 3 à 20 caractères parmi a-z, 0-9, point, tiret, tiret bas.");return}
+  if(!/^[\p{L}\p{N} ]{3,20}$/u.test(u)){amsg("Pseudo : 3 à 20 caractères, uniquement des lettres, chiffres et espaces.");return}
    const av=await sb.rpc("username_available",{name:u});if(av.error){amsg("Erreur, réessaie.");return}
    if(!av.data){amsg("Ce pseudo est déjà pris.");return}
    const{data,error}=await sb.auth.signUp({email,password,options:{data:{username:u},emailRedirectTo:location.origin+location.pathname}});
