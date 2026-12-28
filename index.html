@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mes heures d'étude</title>
+<title>Deepblock</title>
 <meta name="description" content="Suis tes blocs d'étude, garde tes stats sur tous tes appareils et compare-toi à tes amis.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -315,6 +315,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 <footer><div class="wrap">
  <p>Les blocs durent 45 minutes par défaut, et tu peux changer leur durée avant d'en ajouter un. Le timer ajoute le bloc tout seul quand il se termine, même si tu as rechargé la page entre-temps. Tes stats sont visibles par toi et tes amis acceptés.</p>
  <label class="impl own"><input type="file" id="impIn" accept="application/json,.json" hidden><span>Importer une sauvegarde (.json)</span></label>
+ <p class="note own" id="impMsg" role="status"></p>
 </div></footer>
 <style>.impl span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);color:var(--ink);cursor:pointer;font-size:15px}</style>
 
@@ -762,8 +763,12 @@ $("pFr").addEventListener("click",async e=>{
 
 // ---------- import (ancienne version) ----------
 $("impIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!me)return;
+ const im=t=>{$("impMsg").textContent=t;status(t)};
+ im("Import en cours…");
+ let d;try{d=JSON.parse(await f.text())}catch(err){im("Ce fichier n'est pas un fichier .json valide. Choisis mes-donnees.json (pas le zip).");return}
+ if(!d||!d.days||typeof d.days!=="object"){im("Ce fichier .json ne contient pas de données de l'app.");return}
+ let step="matières";
  try{
-  const d=JSON.parse(await f.text());if(!d.days||typeof d.days!=="object")throw 0;
   const have=new Set(mine.subjects.map(s=>s.name));let pos=mine.subjects.length;
   const subs=[...(Array.isArray(d.subjects)?d.subjects:[])];
   Object.values(d.days).forEach(v=>(v.blocks||[]).forEach(b=>{if(b.s&&b.s!=="Non précisé"&&!subs.some(x=>x.name===b.s))subs.push({name:String(b.s)})}));
@@ -775,13 +780,14 @@ $("impIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f|
    v.blocks.forEach(b=>rows.push({day:k,subject:String(b.s||"Non précisé").slice(0,40),minutes:Math.max(1,Math.min(480,Math.round(+b.m||45))),ended_at:/^\d\d:\d\d$/.test(b.at||"")?b.at:null}));
    if(v.closed&&/^\d\d:\d\d$/.test(v.closed))closed.push({user_id:me.id,day:k,closed_at:v.closed});
   }
-  for(let i=0;i<rows.length;i+=500){const r=await sb.from("blocks").insert(rows.slice(i,i+500));if(r.error)throw r.error}
-  if(closed.length){const r=await sb.from("days").upsert(closed);if(r.error)throw r.error}
+  step="blocs";for(let i=0;i<rows.length;i+=500){const r=await sb.from("blocks").insert(rows.slice(i,i+500));if(r.error)throw r.error}
+  step="journées";if(closed.length){const r=await sb.from("days").upsert(closed);if(r.error)throw r.error}
   if(d.goal&&!mine.days[TODAY])await sb.from("profiles").update({goal_hours:Math.max(.5,Math.min(16,+d.goal))}).eq("id",me.id);
-  await refreshMine();status(rows.length+" blocs importés. Les jours déjà présents ont été gardés.");
- }catch(err){status("Import impossible : fichier non reconnu ou erreur réseau.")}
+  step="rechargement";await refreshMine();
+  im(rows.length?rows.length+" blocs importés sur "+new Set(rows.map(r=>r.day)).size+" jours. Les jours déjà présents ont été gardés.":"Rien de nouveau à importer : ces jours sont déjà dans ton compte.");
+  if(rows.length)scrollTo({top:0,behavior:"smooth"});
+ }catch(err){im("Import interrompu (étape : "+step+"). Détail : "+(err?.message||err))}
 };
-
 // ---------- sync between devices ----------
 let lastSync=0;
 async function sync(){if(!me||busy||Date.now()-lastSync<15000)return;lastSync=Date.now();try{await refreshMine()}catch(e){}if(!$("pFr").hidden)loadFriends()}
