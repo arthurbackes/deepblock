@@ -77,6 +77,7 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .timer.run #tTime{color:var(--apr)}
 .tbtns{display:flex;flex-wrap:wrap;gap:8px}
 .tsub{margin:10px 0 0;font-size:13px;color:var(--mut)}
+#tEnd{margin-top:4px;color:var(--apr)}
 .fo{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:20px;animation:fade .4s ease}
 .fo[hidden]{display:none}
 .fsub{margin:0;color:var(--mut);font-size:16px;text-align:center}
@@ -146,6 +147,7 @@ body.viewing #goal{pointer-events:none;opacity:.7}
     <div class="trow"><div class="num" id="tTime">45:00</div>
      <div class="tbtns"><button class="add" id="tStart">Lancer le timer</button><button id="tP5" hidden>+5 min</button><button id="tSave" hidden>Enregistrer maintenant</button><button id="tReset" hidden>Réinitialiser</button></div></div>
     <p class="tsub" id="tSub">À la fin, le bloc s'ajoute tout seul avec la matière et la durée choisies.</p>
+    <p class="tsub" id="tEnd" hidden></p>
    </div>
    <button class="close own" id="closeBtn">Terminer la journée</button>
    <p class="note own" id="status">Chargement…</p>
@@ -611,16 +613,19 @@ const left=()=>T.st==="run"?T.end-Date.now():T.st==="pause"?T.left:lenV()*60000;
 const mmss=ms=>{const x=Math.max(0,Math.ceil(ms/1000));return (x>=3600?Math.floor(x/3600)+":"+pad(Math.floor(x/60)%60):Math.floor(x/60))+":"+pad(x%60)};
 function tDraw(){
  const l=left(),tot=T.st==="idle"?lenV()*60000:T.m*60000;
+ const finish=T.st==="run"?new Date(T.end):null;
+ const finishText=finish?(iso(finish)!==T.k?"demain à ":"à ")+finish.toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"}):"";
  $("tTime").textContent=mmss(l);$("tProg").style.width=(T.st==="idle"?0:Math.min(100,(1-l/tot)*100))+"%";
  $("timer").classList.toggle("run",T.st==="run");
  $("tStart").textContent=T.st==="run"?"Pause":T.st==="pause"?"Reprendre":"Lancer le timer";
  $("tSave").hidden=$("tReset").hidden=$("tP5").hidden=T.st==="idle";
+ $("tEnd").hidden=!finish;$("tEnd").textContent=finish?"Fin estimée "+finishText:"";
  $("tSub").textContent=T.st==="idle"?"À la fin, le bloc s'ajoute tout seul avec la matière et la durée choisies.":(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min";
  document.title=T.st==="run"?mmss(l)+" · "+T0:T0;
  if(!$("fo").hidden){if(T.st==="idle"){foClose();return}
   flipSet(mmss(l).padStart(mmss(l).length>5?7:5,"0"));$("fProg").style.width=$("tProg").style.width;
   $("fo").classList.toggle("run",T.st==="run");$("fPause").textContent=T.st==="run"?"Pause":"Reprendre";
-  $("fSub").textContent=(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min"}
+  $("fSub").textContent=(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min"+(finish?" · fin estimée "+finishText:"")}
 }
 function chime(){if(!ac)return;try{ac.resume();const t=ac.currentTime;[523.25,659.25,783.99].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.18,t+i*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+1.2);o.connect(g).connect(ac.destination);o.start(t+i*.22);o.stop(t+i*.22+1.3)})}catch(e){}}
 let committing=false;
