@@ -146,7 +146,7 @@ body.viewing #goal{pointer-events:none;opacity:.7}
     <div class="tbar"><i id="tProg"></i></div>
     <div class="trow"><div class="num" id="tTime">45:00</div>
      <div class="tbtns"><button class="add" id="tStart">Lancer le timer</button><button id="tP5" hidden>+5 min</button><button id="tSave" hidden>Enregistrer maintenant</button><button id="tReset" hidden>Réinitialiser</button></div></div>
-    <p class="tsub" id="tSub">À la fin, le bloc s'ajoute tout seul avec la matière et la durée choisies.</p>
+    <p class="tsub" id="tSub" hidden></p>
     <p class="tsub" id="tEnd" hidden></p>
    </div>
    <button class="close own" id="closeBtn">Terminer la journée</button>
@@ -455,8 +455,9 @@ function render(){
  $("dateLbl").textContent=(viewing?viewing.username+" · ":"")+"Aujourd'hui, "+dayName(TODAY);
  $("todayH").innerHTML=`<b>${Math.floor(t/60)}</b> h ${pad(t%60)}`;
  $("todayB").textContent=c+(c>1?" blocs":" bloc");
- const R=84,C=2*Math.PI*R,tot0=Math.max(G,t);let segs=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>`,acc=0;
- (days[TODAY]?.blocks||[]).forEach((b,i,a)=>{const len=Math.max(1,bm(b)/tot0*C-5);segs+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${i===a.length-1?"var(--apr)":"var(--sea)"}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-acc/tot0*C}" transform="rotate(-90 100 100)"/>`;acc+=bm(b)});
+ const planned=T.st==="idle"?lenV():T.m,R=84,C=2*Math.PI*R,tot0=Math.max(G,t+planned);let segs=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>`,acc=0;
+ (days[TODAY]?.blocks||[]).forEach(b=>{const len=Math.max(1,bm(b)/tot0*C-5);segs+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--sea)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-acc/tot0*C}" transform="rotate(-90 100 100)"/>`;acc+=bm(b)});
+ const previewLen=Math.max(1,planned/tot0*C-5);segs+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--apr)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${previewLen} ${C}" stroke-dashoffset="${-acc/tot0*C}" transform="rotate(-90 100 100)"/>`;
  $("ring").innerHTML=segs;
  $("pct").textContent=Math.round(t/G*100)+"%";
  $("ringSub").textContent=t>=G?"objectif atteint":"de l'objectif ("+hm(G-t)+" à faire)";
@@ -623,8 +624,8 @@ function tDraw(){
  $("timer").classList.toggle("run",T.st==="run");
  $("tStart").textContent=T.st==="run"?"Pause":T.st==="pause"?"Reprendre":"Lancer le timer";
  $("tSave").hidden=$("tReset").hidden=$("tP5").hidden=T.st==="idle";
- $("tEnd").hidden=!finish;$("tEnd").textContent=finish?"Fin "+(T.st==="idle"?"prévue":"estimée")+" "+finishText+" · total après ce bloc : "+hm(totalAfter)+" ("+totalAfter+" min)":"";
- $("tSub").textContent=T.st==="idle"?"À la fin, le bloc s'ajoute tout seul avec la matière et la durée choisies.":(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min";
+ $("tEnd").hidden=!finish;$("tEnd").textContent=finish?"Fin "+(T.st==="idle"?"prévue":"estimée")+" "+finishText+" · total après ce bloc : "+hm(totalAfter):"";
+ $("tSub").hidden=T.st==="idle";$("tSub").textContent=(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min";
  document.title=T.st==="run"?mmss(l)+" · "+T0:T0;
  if(!$("fo").hidden){if(T.st==="idle"){foClose();return}
   flipSet(mmss(l).padStart(mmss(l).length>5?7:5,"0"));$("fProg").style.width=$("tProg").style.width;
@@ -652,7 +653,7 @@ $("tStart").onclick=()=>{
 };
 $("tReset").onclick=()=>askReset();
 $("tSave").onclick=()=>{const done=Math.round((T.m*60000-left())/60000);if(done<1){status("Moins d'une minute, rien à enregistrer.");return}tCommit(done,"Bloc de "+done+" min enregistré.")};
-$("len").addEventListener("input",tDraw);
+$("len").addEventListener("input",()=>{render();tDraw()});
 setInterval(()=>{if(T.st==="run"){if(left()<=0){if(ready&&!committing)tFinish()}else tDraw()}},250);
 setInterval(()=>{if(T.st==="idle")tDraw()},60000);
 // flip clock
@@ -692,13 +693,13 @@ $("fPause").onclick=()=>$("tStart").click();
 $("fSave").onclick=()=>{foClose();$("tSave").click()};
 function askReset(){
  const done=Math.round((T.m*60000-left())/60000);
- askConfirm("Réinitialiser le timer ?",done>=1?"Les "+done+" min déjà faites ne seront pas enregistrées.":"Le timer repartira de zéro.","Réinitialiser",()=>{foClose();T={st:"idle"};tSaveLS();tDraw();status("Timer réinitialisé.")});
+ askConfirm("Réinitialiser le timer ?",done>=1?"Les "+done+" min déjà faites ne seront pas enregistrées.":"Le timer repartira de zéro.","Réinitialiser",()=>{foClose();T={st:"idle"};tSaveLS();render();tDraw();status("Timer réinitialisé.")});
 }
 $("fReset").onclick=askReset;
 function extend(x){
  if(T.st==="idle"||T.m+x>480)return;
  T.m+=x;if(T.st==="run")T.end+=x*60000;else T.left+=x*60000;
- tSaveLS();tDraw();
+ tSaveLS();render();tDraw();
  const b=$("fo").hidden?$("tTime"):$("clock"),r=b.getBoundingClientRect();toast("+"+x+" min",r.left+r.width/2,r.top-10);
 }
 $("fP5").onclick=()=>extend(5);$("fP10").onclick=()=>extend(10);$("tP5").onclick=()=>extend(5);
