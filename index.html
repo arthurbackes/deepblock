@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mes heures d'étude</title>
+<meta name="description" content="Suis tes blocs d'étude, garde tes stats sur tous tes appareils et compare-toi à tes amis.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -23,6 +25,33 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
 </head>
 <body>
 
+<style>
+.top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;min-height:60px}
+.brand{font:600 18px Outfit,Inter,sans-serif;margin-right:auto}
+.brand b{color:var(--apr)}
+.who{color:var(--mut);font-size:14px}
+.ghost{background:transparent}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;border-color:transparent}
+.tabs button[aria-current="true"]{background:var(--sf2);border-color:var(--line)}
+.viewbar{background:var(--sf2);border-bottom:1px solid var(--line)}
+.viewbar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:56px}
+.viewbar[hidden]{display:none}
+.viewbar strong{color:var(--apr)}
+body.viewing .own{display:none!important}
+body.viewing #goal{pointer-events:none;opacity:.7}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--apr);color:#2a1a0e;font-size:12px;font-weight:600;margin-left:6px}
+.pill[hidden]{display:none}
+</style>
+<header class="top"><div class="wrap">
+ <span class="brand">Mes heures <b>d'étude</b></span>
+ <nav class="tabs"><button id="tabMe" aria-current="true">Mon suivi</button><button id="tabFr">Amis<span class="pill" id="reqPill" hidden></span></button></nav>
+ <span class="who" id="who"></span>
+ <button class="ghost" id="outBtn">Déconnexion</button>
+</div></header>
+<div class="viewbar" id="viewbar" hidden><div class="wrap"><span>Tu regardes les stats de <strong id="viewName"></strong>.</span><button id="backMe">Revenir à mes stats</button></div></div>
+<main id="pMe">
 <style>
 .hero{padding:34px 0 30px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
 .hero h1{font-size:15px;font-weight:500;color:var(--mut);margin:0 0 6px;letter-spacing:.01em}
@@ -105,21 +134,21 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
    <h1 id="dateLbl">Aujourd'hui</h1>
    <p class="big num" id="todayH">0 h 00</p>
    <p class="blocks" id="todayB">0 bloc</p>
-   <div class="log">
+   <div class="log own">
     <select id="subj" aria-label="Matière"></select>
     <input type="date" id="logDate" aria-label="Jour">
     <label class="len"><input type="number" id="len" min="5" max="240" step="5" value="45" aria-label="Durée du bloc en minutes"><span>min</span></label>
     <button class="add" id="addBtn">+ 1 bloc</button>
     <button id="undoBtn" aria-label="Retirer le dernier bloc">− retirer</button>
    </div>
-   <div class="timer card" id="timer">
+   <div class="timer card own" id="timer">
     <div class="tbar"><i id="tProg"></i></div>
     <div class="trow"><div class="num" id="tTime">45:00</div>
      <div class="tbtns"><button class="add" id="tStart">Lancer le timer</button><button id="tP5" hidden>+5 min</button><button id="tSave" hidden>Enregistrer maintenant</button><button id="tReset" hidden>Réinitialiser</button></div></div>
     <p class="tsub" id="tSub">À la fin, le bloc s'ajoute tout seul avec la matière et la durée choisies.</p>
    </div>
-   <button class="close" id="closeBtn">Terminer la journée</button>
-   <p class="note" id="status">Chargement…</p>
+   <button class="close own" id="closeBtn">Terminer la journée</button>
+   <p class="note own" id="status">Chargement…</p>
   </div>
   <div>
    <div class="ringbox"><svg viewBox="0 0 200 200" id="ring"></svg>
@@ -148,6 +177,7 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
 .bar.today i{background:var(--apr);opacity:1}
 .bar em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;font-style:normal;font-size:12px;color:var(--ink);white-space:nowrap}
 .xax{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;margin-top:6px}
+.xax .bc{font-weight:500;color:var(--sea);font-size:11px}
 .xax small{font-size:11px;color:var(--mut);text-align:center;white-space:nowrap}
 .gline{position:absolute;left:0;right:0;border-top:1px dashed var(--apr);opacity:.6;pointer-events:none}
 .srow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin:8px 0;max-width:760px}
@@ -159,21 +189,33 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
 </style>
 <section><div class="wrap">
  <h2>Les 14 derniers jours</h2>
- <p class="sub">Heures par jour. La ligne pointillée marque ton objectif.</p>
+ <p class="sub">Heures par jour, avec le nombre de blocs sous chaque date. La ligne pointillée marque ton objectif.</p>
  <div class="bars" id="bars"></div>
  <div class="xax" id="xax"></div>
 </div></section>
 
 <section><div class="wrap">
- <div>
-  <h2>Par jour de la semaine</h2>
-  <p class="sub">Moyenne des jours où tu as étudié.</p>
-  <div id="dow"></div>
- </div>
+<style>
+.dfigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.dfigs .num{font-size:30px;font-weight:500;line-height:1.1}.dfigs p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.drow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;align-items:center;padding:8px 0;font-size:14px}
+.drow .tl{position:relative;height:22px;background:var(--sf);border-radius:6px}
+.drow .tl .span{position:absolute;top:0;bottom:0;border:1px solid var(--line);border-radius:6px;background:#ffffff08}
+.drow .tl i{position:absolute;top:4px;bottom:4px;border-radius:3px}
+.drow .hrs{font-variant-numeric:tabular-nums}
+.drow .nb{color:var(--mut);text-align:right;white-space:nowrap}.drow .nb b{color:var(--ink);font-weight:500}
+.dax{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;font-size:11px;color:var(--mut)}
+.dax div{position:relative;height:14px}.dax div span{position:absolute;transform:translateX(-50%)}
+@media(max-width:600px){.dfigs .num{font-size:22px}.drow,.dax{grid-template-columns:4.5em minmax(0,1fr) 7.5em}.drow .hrs{display:none}.dax span:nth-child(3){display:none}}
+</style>
+ <h2>Début et fin de journée</h2>
+ <p class="sub">Première séance, clôture et blocs de chaque jour étudié. Le cadre va du début du premier bloc à la fin de la journée.</p>
+ <div class="dfigs" id="dfigs"></div>
+ <div class="dax" id="dax"></div>
+ <div id="dtl"></div>
 </div></section>
 
 <style>
-.io{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.imp span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);color:var(--ink);cursor:pointer;font-size:16px}
 footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 </style>
 <section><div class="wrap">
@@ -181,19 +223,22 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
  <p class="sub">Temps total depuis le début du suivi.</p>
  <div id="subjects"></div>
 </div></section>
-<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="sumT"><div class="sum" id="sum"></div></div>
-<div class="fo" id="fo" hidden role="dialog" aria-modal="true" aria-label="Timer">
- <p class="fsub" id="fSub"></p>
- <div class="clock" id="clock" aria-live="off"></div>
- <div class="fbar"><i id="fProg"></i></div>
- <div class="fbtns"><button class="add" id="fPause">Pause</button><button id="fP5">+5 min</button><button id="fP10">+10 min</button><button id="fSave">Enregistrer maintenant</button><button id="fReset">Réinitialiser</button><button id="fSnd" aria-pressed="true">Son : activé</button><button id="fMin">Réduire</button></div>
-</div>
-<div class="ov" id="cf" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfT"><div class="sum cfd">
- <h3 id="cfT" class="cft">Réinitialiser le timer ?</h3>
- <p class="msg" id="cfM"></p>
- <div class="acts"><button id="cfNo">Annuler</button><button class="add" id="cfYes">Réinitialiser</button></div>
-</div></div>
-<canvas id="fx" aria-hidden="true"></canvas>
+<style>
+.subm{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 12px;min-height:44px}
+.chip i{width:12px;height:12px;border-radius:4px}
+.chip button{min-height:36px;padding:0 10px;background:transparent;border-color:transparent;color:var(--mut)}
+.subadd{display:flex;flex-wrap:wrap;gap:8px}
+.subadd input[type=color]{width:56px;padding:4px}
+.subadd input[type=text]{width:min(260px,100%)}
+</style>
+<section class="own"><div class="wrap">
+ <h2>Mes matières</h2>
+ <p class="sub">Ta liste perso. Supprimer une matière garde tes anciens blocs.</p>
+ <div class="subm" id="subList"></div>
+ <form class="subadd" id="subForm"><input type="text" id="subName" maxlength="40" placeholder="Nouvelle matière" aria-label="Nom de la matière" required><input type="color" id="subColor" value="#8fb3f0" aria-label="Couleur"><button class="add" type="submit">Ajouter</button></form>
+</div></section>
+
 <style>
 .hist{max-width:860px}
 .hrow{display:grid;grid-template-columns:minmax(0,1.6fr) 5.5em 5.5em minmax(0,1.4fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -211,32 +256,195 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
  <div class="hist" id="hist"></div>
  <button class="more" id="moreBtn" hidden>Voir plus</button>
 </div></section>
-<footer><div class="wrap">
- <div class="io"><button id="expBtn">Exporter mes données</button><label class="imp"><input type="file" id="impIn" accept="application/json,.json" hidden><span>Importer une sauvegarde</span></label></div>
- Les blocs durent 45 minutes par défaut, et tu peux changer leur durée avant d'en ajouter un. Le timer ajoute le bloc tout seul quand il se termine, même si tu as rechargé la page entre-temps. Tes données restent dans ce navigateur (localStorage). Exporte-les de temps en temps pour garder une sauvegarde.</div></footer>
+</main>
 
+<style>
+.fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.frow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.frow span{margin-right:auto}
+.frow small{color:var(--mut)}
+.addf{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.addf input{width:min(260px,100%)}
+.lb{display:grid;grid-template-columns:8em minmax(0,1fr) 5em;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.lb .rk{font:500 16px Outfit,Inter,sans-serif}
+.lb div{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.lb div i{display:block;height:100%;border-radius:7px;background:var(--sea)}
+.lb.me div i{background:var(--apr)}.lb.me .rk{color:var(--apr)}
+.lb span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.lbtabs{display:flex;gap:6px;margin-bottom:6px}
+.lbtabs button[aria-pressed="true"]{border-color:var(--apr);color:var(--apr)}
+@media(max-width:760px){.fr{grid-template-columns:1fr}}
+</style>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="sumT"><div class="sum" id="sum"></div></div>
+<div class="fo" id="fo" hidden role="dialog" aria-modal="true" aria-label="Timer">
+ <p class="fsub" id="fSub"></p>
+ <div class="clock" id="clock" aria-live="off"></div>
+ <div class="fbar"><i id="fProg"></i></div>
+ <div class="fbtns"><button class="add" id="fPause">Pause</button><button id="fP5">+5 min</button><button id="fP10">+10 min</button><button id="fSave">Enregistrer maintenant</button><button id="fReset">Réinitialiser</button><button id="fSnd" aria-pressed="true">Son : activé</button><button id="fMin">Réduire</button></div>
+</div>
+<div class="ov" id="cf" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfT"><div class="sum cfd">
+ <h3 id="cfT" class="cft">Réinitialiser le timer ?</h3>
+ <p class="msg" id="cfM"></p>
+ <div class="acts"><button id="cfNo">Annuler</button><button class="add" id="cfYes">Réinitialiser</button></div>
+</div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main id="pFr" hidden>
+<section style="border-top:0"><div class="wrap">
+ <h2>Classement</h2>
+ <div class="lbtabs"><button id="lbW" aria-pressed="true">Cette semaine</button><button id="lbT" aria-pressed="false">Aujourd'hui</button><button id="lbA" aria-pressed="false">Depuis le début</button></div>
+ <p class="sub" id="lbSub">Heures étudiées depuis lundi.</p>
+ <div id="board"></div>
+</div></section>
+<section><div class="wrap fr">
+ <div>
+  <h2>Ajouter un ami</h2>
+  <p class="sub">Tape son pseudo exact. Ton ami devra accepter.</p>
+  <form class="addf" id="addFr"><input type="text" id="frName" placeholder="pseudo" aria-label="Pseudo de ton ami" autocomplete="off" required><button class="add" type="submit">Envoyer la demande</button></form>
+  <p class="note" id="frMsg"></p>
+  <h2 style="margin-top:26px">Demandes</h2>
+  <div id="reqs"></div>
+ </div>
+ <div>
+  <h2>Mes amis</h2>
+  <p class="sub">Tes amis voient tes stats, et toi les leurs.</p>
+  <div id="friends"></div>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <p>Les blocs durent 45 minutes par défaut, et tu peux changer leur durée avant d'en ajouter un. Le timer ajoute le bloc tout seul quand il se termine, même si tu as rechargé la page entre-temps. Tes stats sont visibles par toi et tes amis acceptés.</p>
+ <label class="impl own"><input type="file" id="impIn" accept="application/json,.json" hidden><span>Importer une sauvegarde (.json)</span></label>
+</div></footer>
+<style>.impl span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);color:var(--ink);cursor:pointer;font-size:15px}</style>
+
+<style>
+#auth{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:18px;overflow:auto}
+#auth[hidden]{display:none}
+.abox{width:100%;max-width:420px}
+.abox h1{font:300 44px/1.05 Outfit,Inter,sans-serif;margin:0 0 6px}.abox h1 b{font-weight:700;color:var(--apr)}
+.abox>p{color:var(--mut);margin:0 0 24px}
+.abox form{display:grid;gap:12px}
+.abox label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.abox input{width:100%}
+.abox .add{min-height:48px}
+.aswitch{display:flex;gap:6px;margin-bottom:18px}
+.aswitch button{flex:1}
+.aswitch button[aria-pressed="true"]{border-color:var(--apr);color:var(--apr)}
+.amsg{min-height:1.5em;font-size:14px;color:var(--apr);margin:4px 0 0}
+.alink{background:none;border:0;color:var(--mut);text-decoration:underline;min-height:36px;padding:0;justify-self:start}
+</style>
+<div id="auth" hidden>
+ <div class="abox">
+  <h1>Mes heures <b>d'étude</b></h1>
+  <p>Suis tes blocs, garde tes stats sur tous tes appareils et compare-toi à tes amis.</p>
+  <div class="aswitch"><button id="aIn" aria-pressed="true">Connexion</button><button id="aUp" aria-pressed="false">Créer un compte</button></div>
+  <form id="aForm">
+   <label id="uRow" hidden>Pseudo (visible par tes amis)<input type="text" id="aUser" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères : a-z, 0-9, . _ -"></label>
+   <label>E-mail<input type="email" id="aMail" autocomplete="email" required></label>
+   <label id="pRow">Mot de passe<input type="password" id="aPass" autocomplete="current-password" minlength="8" required></label>
+   <button class="add" type="submit" id="aGo">Se connecter</button>
+   <button class="alink" type="button" id="aForgot">Mot de passe oublié ?</button>
+   <p class="amsg" id="aMsg" role="status"></p>
+  </form>
+  <form id="npForm" hidden>
+   <label>Nouveau mot de passe<input type="password" id="npPass" autocomplete="new-password" minlength="8" required></label>
+   <button class="add" type="submit">Enregistrer</button>
+   <p class="amsg" id="npMsg" role="status"></p>
+  </form>
+ </div>
+</div>
 <script>
 {
-const SUBJ=["Cloud Computing","Réseaux","Architecture et performance","Privacy Enhancing Tech","Devenir tuteur","Autre"];
-const COL={"Cloud Computing":"#7fc8b8","Réseaux":"#8fb3f0","Architecture et performance":"#f4b183","Privacy Enhancing Tech":"#d9a6d8","Devenir tuteur":"#e8d77e","Autre":"#9cb8b3","Non précisé":"#5d8a88"};
+// ===== Configuration : colle ici les infos de ton projet Supabase =====
+const SUPABASE_URL="https://mkzpifxrhpvjmilfxkcv.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_gtdvQwTbsJrsFqxB3uRgnQ_FdgLalJF";
+// =======================================================================
+
 const $=i=>document.getElementById(i);
 const pad=n=>String(n).padStart(2,"0");
 const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#9cb8b3";
 const hm=m=>{m=Math.round(m);return Math.floor(m/60)+" h "+pad(m%60)};
 const J=["dim","lun","mar","mer","jeu","ven","sam"];
 const dayName=s=>parse(s).toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
-const TODAY=iso(new Date());
-let days={},goal=6,db=null,histN=14;
+const nowHM=()=>{const t=new Date();return pad(t.getHours())+":"+pad(t.getMinutes())};
+let TODAY=iso(new Date());
+const PALETTE=["#7fc8b8","#8fb3f0","#f4b183","#d9a6d8","#e8d77e","#9fd38a","#f28fa0","#9cb8b3"];
+
+const configured=/^https:\/\//.test(SUPABASE_URL)&&SUPABASE_ANON_KEY.length>20;
+const sb=configured&&window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+
+// ---- state
+let me=null;          // {id, username, goal}
+let mine={days:{},goal:6,subjects:[]};   // my data
+let view=null;        // data currently shown (mine or a friend's)
+let viewing=null;     // null = me, else {id, username}
+let days={},goal=6,COL={},histN=14,ready=false;
 const bm=b=>+b.m||45;
 const n=s=>(days[s]?.blocks||[]).reduce((a,b)=>a+bm(b),0);
 const cnt=s=>(days[s]?.blocks||[]).length;
 const col=s=>COL[s]||"#9cb8b3";
+const status=t=>{$("status").textContent=t};
 
-$("subj").innerHTML=SUBJ.map(s=>`<option>${esc(s)}</option>`).join("");
-try{const v=localStorage.getItem("etude-subj");if(v&&SUBJ.includes(v))$("subj").value=v}catch(e){}
-$("subj").onchange=()=>{try{localStorage.setItem("etude-subj",$("subj").value)}catch(e){}};
+// ---------- data layer ----------
+async function fetchAll(q){ // pages of 1000 rows
+ let out=[],from=0;
+ for(;;){const{data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}
+ return out;
+}
+async function loadUser(uid){
+ const [bl,dy,su,pr]=await Promise.all([
+  fetchAll(()=>sb.from("blocks").select("id,day,subject,minutes,ended_at,created_at").eq("user_id",uid).order("created_at",{ascending:true}).order("id",{ascending:true})),
+  fetchAll(()=>sb.from("days").select("day,closed_at").eq("user_id",uid)),
+  sb.from("subjects").select("id,name,color,position").eq("user_id",uid).order("position").order("id"),
+  sb.from("profiles").select("id,username,goal_hours").eq("id",uid).maybeSingle()
+ ]);
+ if(su.error)throw su.error;if(pr.error)throw pr.error;
+ const d={};
+ for(const b of bl){(d[b.day]=d[b.day]||{date:b.day,blocks:[],closed:null}).blocks.push({id:b.id,s:b.subject,m:b.minutes,at:b.ended_at||""})}
+ for(const x of dy){if(d[x.day])d[x.day].closed=x.closed_at||null}
+ return{days:d,goal:+(pr.data?.goal_hours)||6,subjects:su.data||[],username:pr.data?.username||""};
+}
+function show(data){
+ view=data;days=data.days;goal=data.goal;
+ COL={"Non précisé":"#5d8a88"};data.subjects.forEach(s=>COL[s.name]=safeCol(s.color));
+ $("goal").value=goal;render();
+}
+async function refreshMine(){
+ const d=await loadUser(me.id);mine=d;me.goal=d.goal;
+ if(!viewing){show(mine);fillSubjects()}
+}
+
+// ---------- subjects (mine) ----------
+function fillSubjects(){
+ const names=mine.subjects.map(s=>s.name);const sel=$("subj"),cur=sel.value;
+ const opts=names.length?names:["Non précisé"];
+ sel.innerHTML=opts.map(s=>`<option>${esc(s)}</option>`).join("");
+ let pick=cur;try{pick=pick||localStorage.getItem("etude-subj-"+me.id)}catch(e){}
+ if(pick&&opts.includes(pick))sel.value=pick;
+ $("subList").innerHTML=mine.subjects.length?mine.subjects.map(s=>`<span class="chip"><i style="background:${safeCol(s.color)}"></i>${esc(s.name)}<button data-del="${s.id}" aria-label="Supprimer ${esc(s.name)}">✕</button></span>`).join(""):`<p class="sub">Aucune matière pour l'instant. Ajoute tes cours ci-dessous.</p>`;
+ $("subColor").value=PALETTE[mine.subjects.length%PALETTE.length];
+}
+$("subj").onchange=()=>{try{localStorage.setItem("etude-subj-"+me.id,$("subj").value)}catch(e){}};
+$("subForm").addEventListener("submit",async e=>{e.preventDefault();
+ const name=$("subName").value.trim();if(!name)return;
+ if(mine.subjects.some(s=>s.name.toLowerCase()===name.toLowerCase())){status("Cette matière existe déjà.");return}
+ const{error}=await sb.from("subjects").insert({name,color:$("subColor").value,position:mine.subjects.length});
+ if(error){status("Impossible d'ajouter la matière.");return}
+ $("subName").value="";await refreshMine();$("subj").value=name;status("Matière ajoutée.");
+});
+$("subList").addEventListener("click",async e=>{const id=e.target.closest("[data-del]")?.dataset.del;if(!id)return;
+ const s=mine.subjects.find(x=>String(x.id)===id);
+ askConfirm("Supprimer « "+s.name+" » ?","Tes blocs déjà enregistrés dans cette matière restent dans tes stats.","Supprimer",async()=>{
+  const{error}=await sb.from("subjects").delete().eq("id",id);if(error){status("Impossible de supprimer.");return}
+  await refreshMine();status("Matière supprimée.");
+ });
+});
+
+// ---------- controls ----------
 try{const v=+localStorage.getItem("etude-len");if(v>=5&&v<=240)$("len").value=v}catch(e){}
 const lenV=()=>Math.max(5,Math.min(240,Math.round(+$("len").value||45)));
 const lbl=()=>{$("addBtn").textContent="+ bloc de "+lenV()+" min"};lbl();
@@ -244,8 +452,9 @@ $("len").addEventListener("input",()=>{lbl();try{localStorage.setItem("etude-len
 $("logDate").value=TODAY;$("logDate").max=TODAY;
 
 function render(){
+ TODAY=iso(new Date());
  const t=n(TODAY),c=cnt(TODAY),G=goal*60;
- $("dateLbl").textContent="Aujourd'hui, "+dayName(TODAY);
+ $("dateLbl").textContent=(viewing?viewing.username+" · ":"")+"Aujourd'hui, "+dayName(TODAY);
  $("todayH").innerHTML=`<b>${Math.floor(t/60)}</b> h ${pad(t%60)}`;
  $("todayB").textContent=c+(c>1?" blocs":" bloc");
  const R=84,C=2*Math.PI*R,tot0=Math.max(G,t);let segs=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>`,acc=0;
@@ -261,7 +470,7 @@ function render(){
  let week=0;for(let i=0;i<=wd;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);week+=n(iso(d))}
  const act=Object.keys(days).filter(k=>n(k)>0);
  const tot=act.reduce((a,k)=>a+n(k),0);
- const best=act.sort((a,b)=>n(b)-n(a))[0];
+ const best=act.slice().sort((a,b)=>n(b)-n(a))[0];
  let st=0,d=new Date();if(!n(iso(d)))d.setDate(d.getDate()-1);while(n(iso(d))){st++;d.setDate(d.getDate()-1)}
  const F=[[hm(week),"cette semaine"],[act.length?hm(Math.round(tot/act.length)):"–","moyenne par jour étudié"],[best?hm(n(best)):"–",best?"record, "+parse(best).toLocaleDateString("fr-BE",{day:"numeric",month:"short"}):"record"],[st+(st>1?" jours":" jour"),"d'affilée"]];
  const tc=act.reduce((a,k)=>a+cnt(k),0);
@@ -271,40 +480,49 @@ function render(){
  const L=[];for(let i=13;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);L.push(iso(x))}
  const mx=Math.max(goal*60,...L.map(n));
  $("bars").innerHTML=L.map(k=>{const v=n(k);return `<div class="bar${k===TODAY?" today":""}" title="${dayName(k)}"><i style="height:${v/mx*88}%">${v?`<em>${hm(v).replace(" h ","h")}</em>`:""}</i></div>`}).join("")+`<div class="gline" style="bottom:${goal*60/mx*88}%"><span>objectif</span></div>`;
- $("xax").innerHTML=L.map(k=>`<small>${J[parse(k).getDay()]} ${parse(k).getDate()}</small>`).join("");
+ $("xax").innerHTML=L.map(k=>`<small>${J[parse(k).getDay()]} ${parse(k).getDate()}<br><b class="bc">${cnt(k)?cnt(k)+" bl.":"–"}</b></small>`).join("");
  // history
  const hd=act.slice().sort().reverse(),shown=hd.slice(0,histN);
  $("hist").innerHTML=hd.length?`<div class="hrow head"><span>Jour</span><span>Blocs</span><span>Durée</span><span>Matières</span></div>`+shown.map(k=>{const b=days[k].blocks,m=n(k);
   return `<div class="hrow${k===TODAY?" tod":""}"><span>${k===TODAY?"Aujourd'hui":esc(dayName(k))}${days[k].closed?'<span class="tag">clôturée</span>':""}</span><span>${b.length}</span><span class="num">${hm(m).replace(" h ","h")}</span><div class="stk" title="${esc(b.map(x=>(x.s||"Non précisé")+" "+bm(x)+" min").join(", "))}">${b.map(x=>`<i style="width:${bm(x)/m*100}%;background:${col(x.s||"Non précisé")}"></i>`).join("")}</div></div>`}).join(""):`<p class="sub">Rien encore.</p>`;
  $("moreBtn").hidden=hd.length<=histN;
- // dow
- const S=[0,0,0,0,0,0,0],N=[0,0,0,0,0,0,0];act.forEach(k=>{const w=(parse(k).getDay()+6)%7;S[w]+=n(k);N[w]++});
- const A=S.map((s,i)=>N[i]?s/N[i]:0),am=Math.max(1,...A);
- $("dow").innerHTML=["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"].map((j,i)=>`<div class="srow"><span>${j}</span><div><i style="width:${A[i]/am*100}%;background:var(--sea)"></i></div><span>${N[i]?hm(Math.round(A[i])):"–"}</span></div>`).join("");
+ // start / end of days
+ const t2m=t=>{const[h,m]=t.split(":").map(Number);return h*60+m},ft=m=>pad(Math.floor(m/60)%24)+":"+pad(Math.round(m)%60);
+ const D=act.map(k=>{const b=(days[k].blocks||[]).filter(x=>/^\d\d:\d\d$/.test(x.at||""));if(!b.length)return null;
+  const segs=b.map(x=>{const e=t2m(x.at);return{a:e-bm(x),e,c:col(x.s||"Non précisé")}});
+  const st=Math.min(...segs.map(x=>x.a));let en=Math.max(...segs.map(x=>x.e));const cl=days[k].closed;if(cl&&/^\d\d:\d\d$/.test(cl)&&t2m(cl)>=en-5)en=t2m(cl);
+  return{k,st,en,segs,c:cnt(k)}}).filter(Boolean).sort((x,y)=>x.k<y.k?1:-1);
+ if(D.length){
+  const av=f=>D.reduce((a,x)=>a+f(x),0)/D.length;
+  $("dfigs").innerHTML=[[ft(av(x=>x.st)),"début moyen"],[ft(av(x=>x.en)),"fin moyenne"],[(act.reduce((a,k)=>a+cnt(k),0)/act.length).toFixed(1).replace(".",","),"blocs par jour en moyenne"]].map(f=>`<div class="card"><div class="num">${f[0]}</div><p>${f[1]}</p></div>`).join("");
+  const A0=450,A1=1440,P=m=>Math.max(0,Math.min(100,(m-A0)/(A1-A0)*100)),ticks=[8,10,12,14,16,18,20,22,24];
+  $("dax").innerHTML=`<span></span><div>${ticks.map(h=>`<span style="left:${P(h*60)}%">${h}h</span>`).join("")}</div><span></span><span></span>`;
+  $("dtl").innerHTML=D.slice(0,14).map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb">${x.c} ${x.c>1?"blocs":"bloc"} · <b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
+ }else{$("dfigs").innerHTML="";$("dax").innerHTML="";$("dtl").innerHTML=`<p class="sub">Les heures apparaîtront après les premiers blocs.</p>`}
  // subjects
  const T={};act.forEach(k=>days[k].blocks.forEach(b=>{const s=b.s||"Non précisé";T[s]=(T[s]||0)+bm(b)}));
  const ts=Object.entries(T).sort((a,b)=>b[1]-a[1]),tm=Math.max(1,...ts.map(x=>x[1]));
  $("subjects").innerHTML=ts.length?ts.map(([s,v])=>`<div class="srow" style="grid-template-columns:13em minmax(0,1fr) 4.5em"><span>${esc(s)}</span><div><i style="width:${v/tm*100}%;background:${col(s)}"></i></div><span>${hm(v)}</span></div>`).join(""):`<p class="sub">Rien encore.</p>`;
 }
-$("goal").addEventListener("change",async()=>{const g=Math.max(0.5,Math.min(16,+$("goal").value||6));goal=g;render();if(db){try{await db.doc("settings/main").set({goalH:g})}catch(e){}}else save()});
+$("goal").addEventListener("change",async()=>{if(viewing)return;const g=Math.round(Math.max(0.5,Math.min(16,+$("goal").value||6))*2)/2;goal=g;mine.goal=g;render();
+ const{error}=await sb.from("profiles").update({goal_hours:g}).eq("id",me.id);if(error)status("Objectif non enregistré, réessaie.")});
 
-function save(){try{localStorage.setItem("etude-days",JSON.stringify(days));localStorage.setItem("etude-goal",goal)}catch(e){}}
-
+// ---------- animations ----------
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fx=$("fx"),cx=fx.getContext("2d");let P=[],raf=0;
 function burst(x,y,cols,N,power){
  const dpr=devicePixelRatio||1;fx.width=innerWidth*dpr;fx.height=innerHeight*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
  for(let i=0;i<N;i++){const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.4,v=power*(.45+Math.random()*.75);
   P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:2+Math.random()*4,c:cols[i%cols.length],l:1,d:.008+Math.random()*.012,sq:Math.random()<.4,rot:Math.random()*6,vr:(Math.random()-.5)*.3})}
- if(!raf)raf=requestAnimationFrame(tick);
+ if(!raf)raf=requestAnimationFrame(frame);
 }
-function tick(){
+function frame(){
  cx.clearRect(0,0,innerWidth,innerHeight);
  P=P.filter(p=>p.l>0);
  for(const p of P){p.vy+=.18;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.l-=p.d;p.rot+=p.vr;
   cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);
   if(p.sq)cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{cx.beginPath();cx.arc(0,0,p.r,0,7);cx.fill()}cx.restore()}
- cx.globalAlpha=1;raf=P.length?requestAnimationFrame(tick):0;
+ cx.globalAlpha=1;raf=P.length?requestAnimationFrame(frame):0;
 }
 function toast(txt,x,y,cls){const t=document.createElement("div");t.className="toast"+(cls?" "+cls:"");t.textContent=txt;t.style.left=x+"px";t.style.top=y+"px";document.body.appendChild(t);setTimeout(()=>t.remove(),1900)}
 function again(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
@@ -326,6 +544,7 @@ function celebrate(k,prev,now,len,subj){
   setTimeout(()=>{burst(rx,ry,["#f4b183","#7fc8b8","#8fb3f0","#e8d77e","#d9a6d8"],140,14);toast("Objectif atteint !",rx,ry-r.height/2-10,"goal")},350)}
 }
 
+// ---------- day summary ----------
 function summary(k){
  const b=days[k]?.blocks||[],m=n(k),G=goal*60;
  const others=Object.keys(days).filter(x=>x!==k&&n(x)>0),avg=others.length?others.reduce((a,x)=>a+n(x),0)/others.length:0;
@@ -346,36 +565,51 @@ function summary(k){
  if(!RM){const r=$("sum").getBoundingClientRect();setTimeout(()=>burst(r.left+r.width/2,r.top+40,["#f4b183","#7fc8b8","#8fb3f0","#e8d77e","#d9a6d8"],m>=G?150:60,m>=G?14:9),250)}
 }
 async function setClosed(k,val){
- if(!days[k])return;days[k].closed=val;render();
- try{if(db){const s=await db.doc("days/"+k).get();if(s.exists)await db.doc("days/"+k).set({...s.data(),closed:val})}else save();
-  $("status").textContent=val?"Journée terminée. Bon repos.":"Journée rouverte."}catch(e){$("status").textContent="Échec de l'enregistrement, réessaie."}
+ if(!mine.days[k])return;mine.days[k].closed=val;render();
+ const r=val?await sb.from("days").upsert({user_id:me.id,day:k,closed_at:val}):await sb.from("days").delete().eq("user_id",me.id).eq("day",k);
+ status(r.error?"Échec de l'enregistrement, réessaie.":val?"Journée terminée. Bon repos.":"Journée rouverte.");
 }
-$("closeBtn").onclick=async()=>{if(!cnt(TODAY))return;if(!days[TODAY].closed){const t=new Date();await setClosed(TODAY,pad(t.getHours())+":"+pad(t.getMinutes()))}summary(TODAY)};
+$("closeBtn").onclick=async()=>{if(viewing||!cnt(TODAY))return;if(!mine.days[TODAY].closed)await setClosed(TODAY,nowHM());summary(TODAY)};
 $("ov").addEventListener("click",e=>{if(e.target===$("ov"))$("ov").hidden=true});
-addEventListener("keydown",e=>{if(e.key==="Escape")$("ov").hidden=true});
+
+// ---------- add / remove blocks ----------
 let busy=false;
 async function change(delta,o={}){
- if(busy)return false;busy=true;let ok=false;
- const k=o.k||$("logDate").value||TODAY,now=new Date(),mm=o.m||lenV(),ss=o.s||$("subj").value;
+ if(busy||!me)return false;busy=true;let ok=false;
+ if(viewing)viewSelf();
+ const k=o.k||$("logDate").value||TODAY,mm=o.m||lenV(),ss=o.s||$("subj").value||"Non précisé";
  try{
-  let cur=days[k]?.blocks||[];
-  if(db){const s=await db.doc("days/"+k).get();cur=s.exists?[...(s.data().blocks||[])]:[]}else cur=[...cur];
-  const prev=n(TODAY);
-  if(delta>0)cur.push({s:ss,m:mm,at:k===TODAY?pad(now.getHours())+":"+pad(now.getMinutes()):""});else cur.pop();
-  const wasClosed=!!days[k]?.closed;
-  days[k]={date:k,blocks:cur};render();
+  const prev=n(TODAY),day=mine.days[k]||(mine.days[k]={date:k,blocks:[],closed:null}),wasClosed=!!day.closed;
+  if(delta>0){
+   const at=k===iso(new Date())?nowHM():null;
+   const{data,error}=await sb.from("blocks").insert({day:k,subject:ss,minutes:mm,ended_at:at}).select("id").single();
+   if(error)throw error;
+   day.blocks.push({id:data.id,s:ss,m:mm,at:at||""});
+  }else{
+   const last=day.blocks[day.blocks.length-1];if(!last){busy=false;status("Aucun bloc à retirer ce jour-là.");return false}
+   const{error}=await sb.from("blocks").delete().eq("id",last.id);if(error)throw error;
+   day.blocks.pop();if(!day.blocks.length)delete mine.days[k];
+  }
+  if(wasClosed){day.closed=null;await sb.from("days").delete().eq("user_id",me.id).eq("day",k)}
+  render();
   if(delta>0)celebrate(k,prev,n(TODAY),mm,ss);
-  if(db){if(cur.length)await db.doc("days/"+k).set({date:k,blocks:cur});else await db.doc("days/"+k).delete()}else save();
-  ok=true;$("status").textContent=(delta>0?"Bloc ajouté, bravo.":"Bloc retiré.")+(wasClosed?" La journée est rouverte.":"");
- }catch(e){$("status").textContent="Échec de l'enregistrement, réessaie."}
+  ok=true;status((delta>0?"Bloc ajouté, bravo.":"Bloc retiré.")+(wasClosed?" La journée est rouverte.":""));
+ }catch(e){status("Échec de l'enregistrement, vérifie ta connexion et réessaie.")}
  busy=false;return ok;
 }
 $("moreBtn").onclick=()=>{histN+=14;render()};
 $("addBtn").onclick=()=>change(1);$("undoBtn").onclick=()=>change(-1);
 
-// ---- timer
-const TK="etude-timer",T0=document.title;let T={st:"idle"},ready=false,ac=null;
-const tLoad=()=>{try{const v=JSON.parse(localStorage.getItem(TK)||"null");if(v&&v.st)T=v}catch(e){}};
+// ---------- generic confirm dialog ----------
+let cfAction=null;
+function askConfirm(title,msg,yes,fn){$("cfT").textContent=title;$("cfM").textContent=msg;$("cfYes").textContent=yes;cfAction=fn;$("cf").hidden=false;$("cfNo").focus()}
+$("cfNo").onclick=()=>{$("cf").hidden=true;cfAction=null};
+$("cf").addEventListener("click",e=>{if(e.target===$("cf")){$("cf").hidden=true;cfAction=null}});
+$("cfYes").onclick=()=>{$("cf").hidden=true;const f=cfAction;cfAction=null;f&&f()};
+
+// ---------- timer ----------
+let TK="etude-timer";const T0=document.title;let T={st:"idle"},ac=null;
+const tLoad=()=>{T={st:"idle"};try{const v=JSON.parse(localStorage.getItem(TK)||"null");if(v&&v.st)T=v}catch(e){}};
 const tSaveLS=()=>{try{T.st==="idle"?localStorage.removeItem(TK):localStorage.setItem(TK,JSON.stringify(T))}catch(e){}};
 const left=()=>T.st==="run"?T.end-Date.now():T.st==="pause"?T.left:lenV()*60000;
 const mmss=ms=>{const x=Math.max(0,Math.ceil(ms/1000));return (x>=3600?Math.floor(x/3600)+":"+pad(Math.floor(x/60)%60):Math.floor(x/60))+":"+pad(x%60)};
@@ -393,42 +627,46 @@ function tDraw(){
   $("fSub").textContent=(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min"}
 }
 function chime(){if(!ac)return;try{ac.resume();const t=ac.currentTime;[523.25,659.25,783.99].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.18,t+i*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+1.2);o.connect(g).connect(ac.destination);o.start(t+i*.22);o.stop(t+i*.22+1.3)})}catch(e){}}
+let committing=false;
 async function tCommit(mins,msg){
+ if(committing)return;committing=true;
  const st=T;T={st:"idle"};tSaveLS();tDraw();
- const ok=await change(1,{k:st.k===TODAY?TODAY:st.k,m:mins,s:st.s});
- if(!ok){T=st;tSaveLS();tDraw();setTimeout(()=>tCommit(mins,msg),800);return}
- $("status").textContent=msg;
+ const ok=await change(1,{k:st.k,m:mins,s:st.s});
+ committing=false;
+ if(!ok){T=st;tSaveLS();tDraw();setTimeout(()=>tCommit(mins,msg),3000);return}
+ status(msg);
 }
 function tFinish(){foClose();chime();tCommit(T.m,"Timer terminé : bloc de "+T.m+" min ajouté. Tu peux l'ajuster si besoin.")}
+const unlockAudio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
 $("tStart").onclick=()=>{
- try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ unlockAudio();
  if(T.st==="run"){T={...T,st:"pause",left:T.end-Date.now()};delete T.end}
  else if(T.st==="pause"){T={...T,st:"run",end:Date.now()+T.left};delete T.left}
- else{const m=lenV();T={st:"run",m,s:$("subj").value,k:TODAY,end:Date.now()+m*60000};tSaveLS();foOpen();return}
+ else{const m=lenV();T={st:"run",m,s:$("subj").value||"Non précisé",k:iso(new Date()),end:Date.now()+m*60000};tSaveLS();foOpen();return}
  tSaveLS();tDraw();
 };
 $("tReset").onclick=()=>askReset();
-$("tSave").onclick=()=>{const done=Math.round((T.m*60000-left())/60000);if(done<1){$("status").textContent="Moins d'une minute, rien à enregistrer.";return}tCommit(done,"Bloc de "+done+" min enregistré.")};
+$("tSave").onclick=()=>{const done=Math.round((T.m*60000-left())/60000);if(done<1){status("Moins d'une minute, rien à enregistrer.");return}tCommit(done,"Bloc de "+done+" min enregistré.")};
 $("len").addEventListener("input",tDraw);
-setInterval(()=>{if(T.st==="run"){if(left()<=0){if(ready)tFinish()}else tDraw()}},250);
+setInterval(()=>{if(T.st==="run"){if(left()<=0){if(ready&&!committing)tFinish()}else tDraw()}},250);
 // flip clock
 const FC=$("clock");let fcStr="";
 let snd=true;try{snd=localStorage.getItem("etude-snd")!=="0"}catch(e){}
 let nb=null;
-function tick(){
+function tickSound(){
  if(!snd||!ac||document.hidden)return;
  try{if(ac.state!=="running")ac.resume();const t=ac.currentTime;
   if(!nb){nb=ac.createBuffer(1,Math.floor(ac.sampleRate*.04),ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4)}
-  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=nb;f.type="bandpass";f.frequency.value=2400;f.Q.value=.9;g.gain.value=.22;n.connect(f).connect(g).connect(ac.destination);n.start(t);
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type="bandpass";f.frequency.value=2400;f.Q.value=.9;g.gain.value=.22;s.connect(f).connect(g).connect(ac.destination);s.start(t);
   const o=ac.createOscillator(),g2=ac.createGain();o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(70,t+.05);g2.gain.setValueAtTime(.12,t);g2.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g2).connect(ac.destination);o.start(t);o.stop(t+.07);
  }catch(e){}
 }
 const sndLbl=()=>{$("fSnd").textContent="Son : "+(snd?"activé":"coupé");$("fSnd").setAttribute("aria-pressed",snd)};sndLbl();
-$("fSnd").onclick=()=>{snd=!snd;try{localStorage.setItem("etude-snd",snd?"1":"0")}catch(e){}sndLbl();if(snd){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}};
+$("fSnd").onclick=()=>{snd=!snd;try{localStorage.setItem("etude-snd",snd?"1":"0")}catch(e){}sndLbl();if(snd)unlockAudio()};
 function flipSet(str){
  if(str===fcStr)return;
  if(str.length!==fcStr.length){FC.innerHTML=[...str].map(c=>c===":"?'<span class="sep">:</span>':`<div class="fd"><span class="h t"><b>${c}</b></span><span class="h b"><b>${c}</b></span></div>`).join("");fcStr=str;return}
- const ds=FC.children;tick();
+ const ds=FC.children;tickSound();
  [...str].forEach((c,i)=>{const o=fcStr[i];if(c===o||c===":")return;const el=ds[i];
   el.querySelector(".h.t:not(.ft) b").textContent=c;
   if(RM||document.hidden){el.querySelector(".h.b:not(.fb) b").textContent=c;return}
@@ -443,49 +681,172 @@ function flipSet(str){
 const foOpen=()=>{$("fo").hidden=false;fcStr="";tDraw()};
 const foClose=()=>{$("fo").hidden=true};
 $("fMin").onclick=foClose;
-$("tTime").onclick=()=>{if(T.st!=="idle"){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}foOpen()}};
+$("tTime").onclick=()=>{if(T.st!=="idle"){unlockAudio();foOpen()}};
 $("fPause").onclick=()=>$("tStart").click();
 $("fSave").onclick=()=>{foClose();$("tSave").click()};
 function askReset(){
  const done=Math.round((T.m*60000-left())/60000);
- $("cfM").textContent=done>=1?"Les "+done+" min déjà faites ne seront pas enregistrées.":"Le timer repartira de zéro.";
- $("cf").hidden=false;$("cfNo").focus();
+ askConfirm("Réinitialiser le timer ?",done>=1?"Les "+done+" min déjà faites ne seront pas enregistrées.":"Le timer repartira de zéro.","Réinitialiser",()=>{foClose();T={st:"idle"};tSaveLS();tDraw();status("Timer réinitialisé.")});
 }
 $("fReset").onclick=askReset;
 function extend(x){
- if(T.st==="idle")return;
- if(T.m+x>480)return;
+ if(T.st==="idle"||T.m+x>480)return;
  T.m+=x;if(T.st==="run")T.end+=x*60000;else T.left+=x*60000;
  tSaveLS();tDraw();
  const b=$("fo").hidden?$("tTime"):$("clock"),r=b.getBoundingClientRect();toast("+"+x+" min",r.left+r.width/2,r.top-10);
 }
 $("fP5").onclick=()=>extend(5);$("fP10").onclick=()=>extend(10);$("tP5").onclick=()=>extend(5);
-$("cfNo").onclick=()=>{$("cf").hidden=true};
-$("cf").addEventListener("click",e=>{if(e.target===$("cf"))$("cf").hidden=true});
-$("cfYes").onclick=()=>{$("cf").hidden=true;foClose();T={st:"idle"};tSaveLS();tDraw();$("status").textContent="Timer réinitialisé."};
-addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("cf").hidden)$("cf").hidden=true;else foClose()}});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("cf").hidden){$("cf").hidden=true;cfAction=null}else if(!$("ov").hidden)$("ov").hidden=true;else foClose()});
 
-$("expBtn").onclick=()=>{const data={app:"mes-heures-etude",version:1,exportedAt:new Date().toISOString(),goal,days};
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));a.download="heures-etude-"+TODAY+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$("status").textContent="Sauvegarde exportée."};
-$("impIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;
- try{const d=JSON.parse(await f.text());if(!d.days||typeof d.days!=="object")throw 0;
-  let added=0;for(const[k,v]of Object.entries(d.days)){if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v.blocks))continue;
-   if(!days[k]||!days[k].blocks.length){days[k]={date:k,blocks:v.blocks.map(b=>({s:String(b.s||"Non précisé"),m:+b.m||45,at:String(b.at||"")})),closed:v.closed||null};added++}}
-  if(d.goal&&!localStorage.getItem("etude-goal")){goal=+d.goal;$("goal").value=goal}
-  save();render();$("status").textContent=added+" jour(s) importé(s). Les jours déjà présents ont été gardés."}
- catch(err){$("status").textContent="Fichier non reconnu."}
- e.target.value=""};
+// ---------- views & tabs ----------
+function setTab(t){
+ $("pMe").hidden=t!=="me";$("pFr").hidden=t!=="fr";
+ $("tabMe").setAttribute("aria-current",t==="me");$("tabFr").setAttribute("aria-current",t==="fr");
+ if(t==="fr")loadFriends();scrollTo(0,0);
+}
+$("tabMe").onclick=()=>{setTab("me")};
+$("tabFr").onclick=()=>setTab("fr");
+function viewSelf(){viewing=null;document.body.classList.remove("viewing");$("viewbar").hidden=true;show(mine)}
+$("backMe").onclick=()=>{viewSelf();setTab("me")};
+async function viewFriend(id,name){
+ try{const d=await loadUser(id);viewing={id,username:name};document.body.classList.add("viewing");$("viewName").textContent=name;$("viewbar").hidden=false;setTab("me");show(d)}
+ catch(e){$("frMsg").textContent="Impossible de charger ses stats."}
+}
 
-tLoad();tDraw();
+// ---------- friends ----------
+let FR={list:[],inc:[],out:[]},lbMode="w";
+async function loadFriends(){
+ const{data,error}=await sb.from("friendships").select("requester,addressee,status");
+ if(error){$("frMsg").textContent="Impossible de charger tes amis.";return}
+ const ids=[...new Set(data.flatMap(f=>[f.requester,f.addressee]).filter(x=>x!==me.id))];
+ let names={};if(ids.length){const p=await sb.from("profiles").select("id,username").in("id",ids);(p.data||[]).forEach(x=>names[x.id]=x.username)}
+ const other=f=>f.requester===me.id?f.addressee:f.requester;
+ FR.list=data.filter(f=>f.status==="accepted").map(f=>({id:other(f),name:names[other(f)]||"?"})).sort((a,b)=>a.name.localeCompare(b.name));
+ FR.inc=data.filter(f=>f.status==="pending"&&f.addressee===me.id).map(f=>({id:f.requester,name:names[f.requester]||"?"}));
+ FR.out=data.filter(f=>f.status==="pending"&&f.requester===me.id).map(f=>({id:f.addressee,name:names[f.addressee]||"?"}));
+ $("reqPill").textContent=FR.inc.length;$("reqPill").hidden=!FR.inc.length;
+ $("reqs").innerHTML=(FR.inc.map(r=>`<div class="frow"><span><b>${esc(r.name)}</b> veut t'ajouter</span><button class="add" data-acc="${r.id}">Accepter</button><button data-rm="${r.id}" data-nm="${esc(r.name)}" data-k="refuse">Refuser</button></div>`).join("")+
+  FR.out.map(r=>`<div class="frow"><span>${esc(r.name)} <small>· en attente</small></span><button data-rm="${r.id}" data-nm="${esc(r.name)}" data-k="cancel">Annuler</button></div>`).join(""))||`<p class="sub">Aucune demande en cours.</p>`;
+ $("friends").innerHTML=FR.list.length?FR.list.map(f=>`<div class="frow"><span><b>${esc(f.name)}</b></span><button data-view="${f.id}" data-nm="${esc(f.name)}">Voir ses stats</button><button data-rm="${f.id}" data-nm="${esc(f.name)}" data-k="remove">Retirer</button></div>`).join(""):`<p class="sub">Pas encore d'amis. Envoie une demande avec leur pseudo.</p>`;
+ loadBoard();
+}
+async function loadBoard(){
+ const wd=(new Date().getDay()+6)%7,mon=new Date();mon.setDate(mon.getDate()-wd);
+ const since=lbMode==="w"?iso(mon):lbMode==="t"?iso(new Date()):null;
+ $("lbSub").textContent=lbMode==="w"?"Heures étudiées depuis lundi.":lbMode==="t"?"Heures étudiées aujourd'hui.":"Heures étudiées depuis le début du suivi.";
+ const people=[{id:me.id,name:me.username},...FR.list];
+ let rows=[];
+ try{rows=await fetchAll(()=>{let q=sb.from("blocks").select("user_id,minutes").in("user_id",people.map(p=>p.id));if(since)q=q.gte("day",since);return q.order("id")})}
+ catch(e){$("board").innerHTML=`<p class="sub">Classement indisponible.</p>`;return}
+ const S={};rows.forEach(r=>S[r.user_id]=(S[r.user_id]||0)+r.minutes);
+ const L=people.map(p=>({...p,m:S[p.id]||0})).sort((a,b)=>b.m-a.m),mx=Math.max(1,...L.map(x=>x.m));
+ $("board").innerHTML=L.map((p,i)=>`<div class="lb${p.id===me.id?" me":""}"><span class="rk">${i+1}. ${esc(p.id===me.id?"Toi":p.name)}</span><div><i style="width:${p.m/mx*100}%"></i></div><span>${hm(p.m).replace(" h ","h")}</span></div>`).join("")+(FR.list.length?"":`<p class="sub">Ajoute des amis pour te comparer à eux.</p>`);
+}
+for(const[id,m]of[["lbW","w"],["lbT","t"],["lbA","a"]])$(id).onclick=()=>{lbMode=m;["lbW","lbT","lbA"].forEach(x=>$(x).setAttribute("aria-pressed",x===id));loadBoard()};
+$("addFr").addEventListener("submit",async e=>{e.preventDefault();
+ const name=$("frName").value.trim().toLowerCase();if(!name)return;
+ const{data,error}=await sb.rpc("send_friend_request",{name});
+ const M={sent:"Demande envoyée à "+name+".",accepted:name+" t'avait déjà envoyé une demande : vous êtes maintenant amis.",exists:"Vous êtes déjà amis, ou une demande est en cours.",not_found:"Aucun compte avec ce pseudo.",self:"C'est ton propre pseudo."};
+ $("frMsg").textContent=error?"Erreur, réessaie.":M[data]||"Erreur, réessaie.";
+ if(!error&&(data==="sent"||data==="accepted"))$("frName").value="";
+ loadFriends();
+});
+$("pFr").addEventListener("click",async e=>{
+ const t=e.target.closest("button");if(!t)return;
+ if(t.dataset.acc){const{error}=await sb.from("friendships").update({status:"accepted"}).eq("requester",t.dataset.acc).eq("addressee",me.id);$("frMsg").textContent=error?"Erreur, réessaie.":"Demande acceptée.";loadFriends()}
+ if(t.dataset.view)viewFriend(t.dataset.view,t.dataset.nm);
+ if(t.dataset.rm){const id=t.dataset.rm,nm=t.dataset.nm,k=t.dataset.k;
+  const go=async()=>{const{error}=await sb.from("friendships").delete().or(`and(requester.eq.${me.id},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me.id})`);$("frMsg").textContent=error?"Erreur, réessaie.":k==="remove"?nm+" ne fait plus partie de tes amis.":k==="cancel"?"Demande annulée.":"Demande refusée.";loadFriends()};
+  if(k==="remove")askConfirm("Retirer "+nm+" ?","Vous ne verrez plus les stats l'un de l'autre.","Retirer",go);else go()}
+});
 
-render();
-(async()=>{
- const timer=setTimeout(()=>{$("status").textContent="Connexion lente…"},10000);
- db=null;
- if(!db){clearTimeout(timer);try{days=JSON.parse(localStorage.getItem("etude-days")||"{}");goal=+localStorage.getItem("etude-goal")||6}catch(e){}$("goal").value=goal;$("status").textContent="Données enregistrées dans ce navigateur.";render();ready=true;return}
- db.collection("days").onSnapshot(s=>{clearTimeout(timer);const o={};s.docs.forEach(d=>{const v=d.data();const k=v.date||d.id;if(v.blocks)o[k]={date:k,blocks:[...v.blocks],closed:v.closed||null}});days=o;if(!ready){ready=true;$("status").textContent="Synchronisé."}render()},()=>{clearTimeout(timer);$("status").textContent="Impossible de charger les données."});
- db.doc("settings/main").onSnapshot(s=>{if(s.exists&&(s.data().goalH||s.data().goal)){const v=s.data();goal=v.goalH||v.goal*0.75;$("goal").value=goal;render()}},()=>{});
-})();
+// ---------- import (ancienne version) ----------
+$("impIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!me)return;
+ try{
+  const d=JSON.parse(await f.text());if(!d.days||typeof d.days!=="object")throw 0;
+  const have=new Set(mine.subjects.map(s=>s.name));let pos=mine.subjects.length;
+  const subs=[...(Array.isArray(d.subjects)?d.subjects:[])];
+  Object.values(d.days).forEach(v=>(v.blocks||[]).forEach(b=>{if(b.s&&b.s!=="Non précisé"&&!subs.some(x=>x.name===b.s))subs.push({name:String(b.s)})}));
+  const newSubs=subs.filter(s=>s.name&&!have.has(s.name)).map(s=>({name:String(s.name).slice(0,40),color:safeCol(s.color)===s.color?s.color:PALETTE[pos%PALETTE.length],position:pos++}));
+  if(newSubs.length){const r=await sb.from("subjects").insert(newSubs);if(r.error)throw r.error}
+  const rows=[],closed=[];
+  for(const[k,v]of Object.entries(d.days)){
+   if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v.blocks)||mine.days[k])continue;
+   v.blocks.forEach(b=>rows.push({day:k,subject:String(b.s||"Non précisé").slice(0,40),minutes:Math.max(1,Math.min(480,Math.round(+b.m||45))),ended_at:/^\d\d:\d\d$/.test(b.at||"")?b.at:null}));
+   if(v.closed&&/^\d\d:\d\d$/.test(v.closed))closed.push({user_id:me.id,day:k,closed_at:v.closed});
+  }
+  for(let i=0;i<rows.length;i+=500){const r=await sb.from("blocks").insert(rows.slice(i,i+500));if(r.error)throw r.error}
+  if(closed.length){const r=await sb.from("days").upsert(closed);if(r.error)throw r.error}
+  if(d.goal&&!mine.days[TODAY])await sb.from("profiles").update({goal_hours:Math.max(.5,Math.min(16,+d.goal))}).eq("id",me.id);
+  await refreshMine();status(rows.length+" blocs importés. Les jours déjà présents ont été gardés.");
+ }catch(err){status("Import impossible : fichier non reconnu ou erreur réseau.")}
+};
+
+// ---------- sync between devices ----------
+let lastSync=0;
+async function sync(){if(!me||busy||Date.now()-lastSync<15000)return;lastSync=Date.now();try{await refreshMine()}catch(e){}if(!$("pFr").hidden)loadFriends()}
+addEventListener("focus",sync);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(!document.hidden)sync()},60000);
+setInterval(()=>{if(iso(new Date())!==TODAY&&!viewing){render();$("logDate").max=iso(new Date())}},60000);
+
+// ---------- auth ----------
+let mode="in",recovering=false;
+function setMode(m){mode=m;$("aIn").setAttribute("aria-pressed",m==="in");$("aUp").setAttribute("aria-pressed",m==="up");
+ $("uRow").hidden=m!=="up";$("pRow").hidden=m==="forgot";$("aPass").required=m!=="forgot";$("aUser").required=m==="up";
+ $("aPass").autocomplete=m==="up"?"new-password":"current-password";
+ $("aGo").textContent=m==="up"?"Créer mon compte":m==="forgot"?"Recevoir un lien":"Se connecter";$("aForgot").hidden=m!=="in";$("aMsg").textContent=""}
+$("aIn").onclick=()=>setMode("in");$("aUp").onclick=()=>setMode("up");$("aForgot").onclick=()=>setMode("forgot");
+const amsg=t=>{$("aMsg").textContent=t};
+$("aForm").addEventListener("submit",async e=>{e.preventDefault();
+ const email=$("aMail").value.trim(),password=$("aPass").value;$("aGo").disabled=true;
+ try{
+  if(mode==="up"){
+   const u=$("aUser").value.trim().toLowerCase();
+   if(!/^[a-z0-9_.-]{3,20}$/.test(u)){amsg("Pseudo : 3 à 20 caractères parmi a-z, 0-9, point, tiret, tiret bas.");return}
+   const av=await sb.rpc("username_available",{name:u});if(av.error){amsg("Erreur, réessaie.");return}
+   if(!av.data){amsg("Ce pseudo est déjà pris.");return}
+   const{data,error}=await sb.auth.signUp({email,password,options:{data:{username:u},emailRedirectTo:location.origin+location.pathname}});
+   if(error){amsg(error.message.includes("registered")?"Un compte existe déjà avec cet e-mail.":"Inscription impossible : "+error.message);return}
+   if(!data.session)amsg("Compte créé. Ouvre le lien reçu par e-mail pour l'activer, puis connecte-toi.");
+  }else if(mode==="forgot"){
+   const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+   amsg(error?"Envoi impossible, réessaie.":"Si un compte existe, un lien de réinitialisation vient d'être envoyé.");
+  }else{
+   const{error}=await sb.auth.signInWithPassword({email,password});
+   if(error)amsg(error.message.includes("confirm")?"Active d'abord ton compte avec le lien reçu par e-mail.":"E-mail ou mot de passe incorrect.");
+  }
+ }finally{$("aGo").disabled=false}
+});
+$("npForm").addEventListener("submit",async e=>{e.preventDefault();
+ const{error}=await sb.auth.updateUser({password:$("npPass").value});
+ $("npMsg").textContent=error?"Impossible : "+error.message:"Mot de passe changé.";
+ if(!error){$("npPass").value="";setTimeout(()=>{recovering=false;$("npForm").hidden=true;$("aForm").hidden=false;document.querySelector(".aswitch").hidden=false;if(me)$("auth").hidden=true},900)}
+});
+$("outBtn").onclick=async()=>{await sb.auth.signOut()};
+
+async function boot(session){
+ if(!session){me=null;ready=false;$("auth").hidden=false;$("aPass").value="";return}
+ if(me&&me.id===session.user.id)return;
+ if(!recovering)$("auth").hidden=true;status("Chargement…");
+ me={id:session.user.id,username:""};
+ TK="etude-timer-"+me.id;tLoad();tDraw();
+ try{
+  await refreshMine();me.username=mine.username;$("who").textContent=me.username;
+  ready=true;status("Synchronisé.");loadFriends();
+ }catch(e){status("Impossible de charger tes données. Vérifie ta connexion puis recharge la page.")}
+}
+if(!sb){
+ $("auth").hidden=false;$("aForm").hidden=true;
+ amsg("");$("auth").querySelector(".abox>p").textContent=window.supabase?"L'app n'est pas encore reliée à Supabase : colle ton URL et ta clé publique en haut du script de index.html.":"Impossible de charger Supabase. Vérifie ta connexion.";
+}else{
+ setMode("in");
+ sb.auth.onAuthStateChange((ev,session)=>{
+  if(ev==="PASSWORD_RECOVERY"){recovering=true;$("auth").hidden=false;$("aForm").hidden=true;$("npForm").hidden=false;document.querySelector(".aswitch").hidden=true}
+  setTimeout(()=>boot(session),0);
+ });
+}
+tDraw();render();
 }
 </script>
 </body>
