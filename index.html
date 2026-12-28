@@ -342,16 +342,11 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   <div class="aswitch"><button id="aIn" aria-pressed="true">Connexion</button><button id="aUp" aria-pressed="false">Créer un compte</button></div>
   <form id="aForm">
    <label id="uRow" hidden>Pseudo (visible par tes amis)<input type="text" id="aUser" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères : a-z, 0-9, . _ -"></label>
-   <label>E-mail<input type="email" id="aMail" autocomplete="email" required></label>
+  <label id="eRow">E-mail<input type="email" id="aMail" autocomplete="email" required></label>
    <label id="pRow">Mot de passe<input type="password" id="aPass" autocomplete="current-password" minlength="8" required></label>
    <button class="add" type="submit" id="aGo">Se connecter</button>
    <button class="alink" type="button" id="aForgot">Mot de passe oublié ?</button>
    <p class="amsg" id="aMsg" role="status"></p>
-  </form>
-  <form id="npForm" hidden>
-   <label>Nouveau mot de passe<input type="password" id="npPass" autocomplete="new-password" minlength="8" required></label>
-   <button class="add" type="submit">Enregistrer</button>
-   <p class="amsg" id="npMsg" role="status"></p>
   </form>
  </div>
 </div>
@@ -799,9 +794,10 @@ setInterval(()=>{if(iso(new Date())!==TODAY&&!viewing){render();$("logDate").max
 // ---------- auth ----------
 let mode="in",recovering=false;
 function setMode(m){mode=m;$("aIn").setAttribute("aria-pressed",m==="in");$("aUp").setAttribute("aria-pressed",m==="up");
- $("uRow").hidden=m!=="up";$("pRow").hidden=m==="forgot";$("aPass").required=m!=="forgot";$("aUser").required=m==="up";
- $("aPass").autocomplete=m==="up"?"new-password":"current-password";
- $("aGo").textContent=m==="up"?"Créer mon compte":m==="forgot"?"Recevoir un lien":"Se connecter";$("aForgot").hidden=m!=="in";$("aMsg").textContent=""}
+ $("uRow").hidden=m!=="up";$("eRow").hidden=m==="recovery";$("aMail").required=m!=="recovery";
+ $("pRow").hidden=m==="forgot";$("pRow").firstChild.textContent=m==="recovery"?"Nouveau mot de passe":"Mot de passe";$("aPass").required=m!=="forgot";$("aUser").required=m==="up";
+ $("aPass").autocomplete=m==="up"||m==="recovery"?"new-password":"current-password";
+ $("aGo").textContent=m==="up"?"Créer mon compte":m==="forgot"?"Recevoir un lien":m==="recovery"?"Enregistrer":"Se connecter";$("aForgot").hidden=m!=="in";$("aMsg").textContent=""}
 $("aIn").onclick=()=>setMode("in");$("aUp").onclick=()=>setMode("up");$("aForgot").onclick=()=>setMode("forgot");
 const amsg=t=>{$("aMsg").textContent=t};
 $("aForm").addEventListener("submit",async e=>{e.preventDefault();
@@ -818,16 +814,15 @@ $("aForm").addEventListener("submit",async e=>{e.preventDefault();
   }else if(mode==="forgot"){
    const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
    amsg(error?"Envoi impossible, réessaie.":"Si un compte existe, un lien de réinitialisation vient d'être envoyé.");
+  }else if(mode==="recovery"){
+   const{error}=await sb.auth.updateUser({password});
+   if(error)amsg("Impossible : "+error.message);
+   else{amsg("Mot de passe changé.");$("aPass").value="";recovering=false;setTimeout(()=>{if(me)$("auth").hidden=true;else setMode("in")},900)}
   }else{
    const{error}=await sb.auth.signInWithPassword({email,password});
    if(error)amsg(error.message.includes("confirm")?"Active d'abord ton compte avec le lien reçu par e-mail.":"E-mail ou mot de passe incorrect.");
   }
  }finally{$("aGo").disabled=false}
-});
-$("npForm").addEventListener("submit",async e=>{e.preventDefault();
- const{error}=await sb.auth.updateUser({password:$("npPass").value});
- $("npMsg").textContent=error?"Impossible : "+error.message:"Mot de passe changé.";
- if(!error){$("npPass").value="";setTimeout(()=>{recovering=false;$("npForm").hidden=true;$("aForm").hidden=false;document.querySelector(".aswitch").hidden=false;if(me)$("auth").hidden=true},900)}
 });
 $("outBtn").onclick=async()=>{await sb.auth.signOut()};
 
@@ -848,7 +843,7 @@ if(!sb){
 }else{
  setMode("in");
  sb.auth.onAuthStateChange((ev,session)=>{
-  if(ev==="PASSWORD_RECOVERY"){recovering=true;$("auth").hidden=false;$("aForm").hidden=true;$("npForm").hidden=false;document.querySelector(".aswitch").hidden=true}
+  if(ev==="PASSWORD_RECOVERY"){recovering=true;$("auth").hidden=false;$("aForm").hidden=false;setMode("recovery");document.querySelector(".aswitch").hidden=true}
   setTimeout(()=>boot(session),0);
  });
 }
