@@ -792,7 +792,7 @@ function drawLive(){
   const p=liveOf(el.dataset.live);el.hidden=!p;if(!p)return;
   if(!p.pause)any=true;
   el.classList.toggle("off",!!p.pause);
-  el.textContent=p.pause?"En pause · "+p.s.slice(0,40):"Étudie "+p.s.slice(0,40)+" · encore "+Math.ceil((p.end-Date.now())/60000)+" min (fin à "+hmAt(new Date(p.end))+")";
+  el.textContent=p.pause?"En pause · "+p.s.slice(0,40):"Étudie "+p.s.slice(0,40);
  });
  $("liveDot").hidden=!any;
 }
