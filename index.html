@@ -44,10 +44,11 @@ body.viewing .own{display:none!important}
 body.viewing #goal{pointer-events:none;opacity:.7}
 .pill{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--apr);color:#2a1a0e;font-size:12px;font-weight:600;margin-left:6px}
 .pill[hidden]{display:none}
+.ldot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sea);margin-left:6px}.ldot[hidden]{display:none}
 </style>
 <header class="top"><div class="wrap">
  <span class="brand"><span>Deep</span><b>block</b></span>
- <nav class="tabs"><button id="tabMe" aria-current="true">Mon suivi</button><button id="tabFr">Amis<span class="pill" id="reqPill" hidden></span></button></nav>
+ <nav class="tabs"><button id="tabMe" aria-current="true">Mon suivi</button><button id="tabFr">Amis<span class="pill" id="reqPill" hidden></span><span class="ldot" id="liveDot" role="img" aria-label="Un ami étudie en ce moment" title="Un ami étudie en ce moment" hidden></span></button></nav>
  <span class="who" id="who"></span>
  <button class="ghost" id="outBtn">Déconnexion</button>
 </div></header>
@@ -266,6 +267,8 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 .frow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .frow span{margin-right:auto}
 .frow small{color:var(--mut)}
+.frow small.live{display:block;color:var(--sea);margin-top:2px}.frow small.live.off{color:var(--mut)}.frow small.live[hidden]{display:none}
+.frow small.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
 .addf{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .addf input{width:min(260px,100%)}
 .lb{display:grid;grid-template-columns:8em minmax(0,1fr) 5em;gap:10px;align-items:center;margin:10px 0;font-size:15px}
@@ -316,7 +319,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 </main>
 
 <footer><div class="wrap">
- <p>Les blocs durent 45 minutes par défaut, et tu peux changer leur durée avant d'en ajouter un. Le timer ajoute le bloc tout seul quand il se termine, même si tu as rechargé la page entre-temps. Tes stats sont visibles par toi et tes amis acceptés.</p>
+ <p>Les blocs durent 45 minutes par défaut, et tu peux changer leur durée avant d'en ajouter un. Le timer ajoute le bloc tout seul quand il se termine, même si tu as rechargé la page entre-temps. Tes stats sont visibles par toi et tes amis acceptés. Quand ton timer tourne, tes amis voient aussi la matière et l'heure de fin.</p>
  <label class="impl own"><input type="file" id="impIn" accept="application/json,.json" hidden><span>Importer une sauvegarde (.json)</span></label>
  <p class="note own" id="impMsg" role="status"></p>
 </div></footer>
@@ -616,7 +619,7 @@ $("cfYes").onclick=()=>{$("cf").hidden=true;const f=cfAction;cfAction=null;f&&f(
 // ---------- timer ----------
 let TK="etude-timer";const T0=document.title;let T={st:"idle"},ac=null;
 const tLoad=()=>{T={st:"idle"};try{const v=JSON.parse(localStorage.getItem(TK)||"null");if(v&&v.st)T=v}catch(e){}};
-const tSaveLS=()=>{try{T.st==="idle"?localStorage.removeItem(TK):localStorage.setItem(TK,JSON.stringify(T))}catch(e){}};
+const tSaveLS=()=>{try{T.st==="idle"?localStorage.removeItem(TK):localStorage.setItem(TK,JSON.stringify(T))}catch(e){}pubLive()};
 const left=()=>T.st==="run"?T.end-Date.now():T.st==="pause"?T.left:lenV()*60000;
 const mmss=ms=>{const x=Math.max(0,Math.ceil(ms/1000));return (x>=3600?Math.floor(x/3600)+":"+pad(Math.floor(x/60)%60):Math.floor(x/60))+":"+pad(x%60)};
 function tDraw(){
@@ -739,9 +742,62 @@ async function loadFriends(){
  $("reqPill").textContent=FR.inc.length;$("reqPill").hidden=!FR.inc.length;
  $("reqs").innerHTML=(FR.inc.map(r=>`<div class="frow"><span><b>${esc(r.name)}</b> veut t'ajouter</span><button class="add" data-acc="${r.id}">Accepter</button><button data-rm="${r.id}" data-nm="${esc(r.name)}" data-k="refuse">Refuser</button></div>`).join("")+
   FR.out.map(r=>`<div class="frow"><span>${esc(r.name)} <small>· en attente</small></span><button data-rm="${r.id}" data-nm="${esc(r.name)}" data-k="cancel">Annuler</button></div>`).join(""))||`<p class="sub">Aucune demande en cours.</p>`;
- $("friends").innerHTML=FR.list.length?FR.list.map(f=>`<div class="frow"><span><b>${esc(f.name)}</b></span><button data-view="${f.id}" data-nm="${esc(f.name)}">Voir ses stats</button><button data-rm="${f.id}" data-nm="${esc(f.name)}" data-k="remove">Retirer</button></div>`).join(""):`<p class="sub">Pas encore d'amis. Envoie une demande avec leur pseudo.</p>`;
+ $("friends").innerHTML=FR.list.length?FR.list.map(f=>`<div class="frow"><span><b>${esc(f.name)}</b><small class="live" data-live="${f.id}" hidden></small></span><button data-view="${f.id}" data-nm="${esc(f.name)}">Voir ses stats</button><button data-rm="${f.id}" data-nm="${esc(f.name)}" data-k="remove">Retirer</button></div>`).join(""):`<p class="sub">Pas encore d'amis. Envoie une demande avec leur pseudo.</p>`;
+ drawLive();watchLive();
  loadBoard();
 }
+
+// ---------- live : qui étudie en ce moment (Supabase Presence, rien n'est stocké) ----------
+// Un canal par personne : j'annonce mon timer sur le mien et j'écoute ceux de mes amis.
+const liveTopic=id=>"study:"+id;
+let myLive=null,myLiveOk=false,liveSig="",liveQ=Promise.resolve();
+const liveCh=new Map(); // id de l'ami -> canal
+function pubLive(){
+ if(!myLive||!myLiveOk)return;
+ const p=T.st==="run"&&T.end>Date.now()?{s:T.s,end:T.end}:T.st==="pause"?{s:T.s,pause:true}:null,sig=p?JSON.stringify(p):"";
+ if(sig===liveSig)return;
+ liveSig=sig;const fail=()=>{if(liveSig===sig)liveSig=null}; // null : on réessaie au prochain passage
+ (p?myLive.track(p):myLive.untrack()).then(x=>{if(x!=="ok")fail()},fail);
+}
+function startLive(){
+ const id=me.id;
+ liveQ=liveQ.then(()=>{
+  if(!me||me.id!==id||myLive)return;
+  const ch=myLive=sb.channel(liveTopic(id));
+  ch.subscribe(st=>{if(ch!==myLive)return;myLiveOk=st==="SUBSCRIBED";if(myLiveOk){liveSig="";pubLive()}});
+ }).catch(()=>{});
+}
+function watchLive(){
+ liveQ=liveQ.then(async()=>{
+  const want=new Set(me?FR.list.map(f=>f.id):[]);
+  for(const[id,ch]of[...liveCh])if(!want.has(id)){liveCh.delete(id);await sb.removeChannel(ch)}
+  for(const id of want)if(!liveCh.has(id)){const ch=sb.channel(liveTopic(id));liveCh.set(id,ch);ch.on("presence",{event:"sync"},drawLive).subscribe()}
+  drawLive();
+ }).catch(()=>{});
+}
+function stopLive(){
+ FR={list:[],inc:[],out:[]};const ch=myLive;myLive=null;myLiveOk=false;liveSig="";
+ if(ch)liveQ=liveQ.then(()=>sb.removeChannel(ch)).catch(()=>{});
+ watchLive();
+}
+function liveOf(id){
+ const ch=liveCh.get(id);if(!ch)return null;
+ const now=Date.now(),all=Object.values(ch.presenceState()).flat().filter(p=>typeof p.s==="string");
+ const run=all.filter(p=>Number.isFinite(p.end)&&p.end>now&&p.end<now+481*60000).sort((a,b)=>b.end-a.end)[0];
+ return run||all.find(p=>p.pause===true)||null;
+}
+function drawLive(){
+ let any=false;
+ document.querySelectorAll("[data-live]").forEach(el=>{
+  const p=liveOf(el.dataset.live);el.hidden=!p;if(!p)return;
+  if(!p.pause)any=true;
+  el.classList.toggle("off",!!p.pause);
+  el.textContent=p.pause?"En pause · "+p.s.slice(0,40):"Étudie "+p.s.slice(0,40)+" · encore "+Math.ceil((p.end-Date.now())/60000)+" min (fin à "+hmAt(new Date(p.end))+")";
+ });
+ $("liveDot").hidden=!any;
+}
+setInterval(()=>{pubLive();drawLive()},10000);
+
 async function loadBoard(){
  const today=parse(TODAY),wd=(today.getDay()+6)%7,mon=new Date(today);mon.setDate(today.getDate()-wd);
  const since=lbMode==="w"?iso(mon):lbMode==="t"?TODAY:null;
@@ -843,14 +899,15 @@ $("aForm").addEventListener("submit",async e=>{e.preventDefault();
 $("outBtn").onclick=async()=>{await sb.auth.signOut()};
 
 async function boot(session){
- if(!session){me=null;ready=false;$("auth").hidden=false;$("aPass").value="";return}
+ if(!session){me=null;ready=false;stopLive();$("auth").hidden=false;$("aPass").value="";return}
  if(me&&me.id===session.user.id)return;
  if(!recovering)$("auth").hidden=true;status("Chargement…");
+ if(me)stopLive();
  me={id:session.user.id,username:""};
  TK="etude-timer-"+me.id;tLoad();tDraw();
  try{
   await refreshMine();me.username=mine.username;$("who").textContent=me.username;
-  ready=true;status("Synchronisé.");loadFriends();
+  ready=true;status("Synchronisé.");startLive();loadFriends();
  }catch(e){status("Impossible de charger tes données. Vérifie ta connexion puis recharge la page.")}
 }
 if(!sb){
