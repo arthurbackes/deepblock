@@ -362,6 +362,7 @@ const SUPABASE_ANON_KEY="sb_publishable_gtdvQwTbsJrsFqxB3uRgnQ_FdgLalJF";
 const $=i=>document.getElementById(i);
 const pad=n=>String(n).padStart(2,"0");
 const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const studyDay=d=>{const x=new Date(d);if(x.getHours()<6)x.setDate(x.getDate()-1);return iso(x)};
 const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#9cb8b3";
@@ -369,7 +370,7 @@ const hm=m=>{m=Math.round(m);return Math.floor(m/60)+" h "+pad(m%60)};
 const J=["dim","lun","mar","mer","jeu","ven","sam"];
 const dayName=s=>parse(s).toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
 const nowHM=()=>{const t=new Date();return pad(t.getHours())+":"+pad(t.getMinutes())};
-let TODAY=iso(new Date());
+let TODAY=studyDay(new Date());
 const PALETTE=["#7fc8b8","#8fb3f0","#f4b183","#d9a6d8","#e8d77e","#9fd38a","#f28fa0","#9cb8b3"];
 
 const configured=/^https:\/\//.test(SUPABASE_URL)&&SUPABASE_ANON_KEY.length>20;
@@ -447,10 +448,12 @@ try{const v=+localStorage.getItem("etude-len");if(v>=5&&v<=240)$("len").value=v}
 const lenV=()=>Math.max(5,Math.min(240,Math.round(+$("len").value||45)));
 const lbl=()=>{$("addBtn").textContent="+ bloc de "+lenV()+" min"};lbl();
 $("len").addEventListener("input",()=>{lbl();try{localStorage.setItem("etude-len",lenV())}catch(e){}});
+let logDateCustom=false;
 $("logDate").value=TODAY;$("logDate").max=TODAY;
+$("logDate").addEventListener("change",()=>{logDateCustom=true});
 
 function render(){
- TODAY=iso(new Date());
+ TODAY=studyDay(new Date());
  const t=n(TODAY),c=cnt(TODAY),G=goal*60;
  $("dateLbl").textContent=(viewing?viewing.username+" · ":"")+"Aujourd'hui, "+dayName(TODAY);
  $("todayH").innerHTML=`<b>${Math.floor(t/60)}</b> h ${pad(t%60)}`;
@@ -464,18 +467,18 @@ function render(){
  $("closeBtn").textContent=cl?"Journée terminée à "+cl+" · voir le bilan":"Terminer la journée";
  $("closeBtn").classList.toggle("on",!!cl);$("closeBtn").disabled=!c;$("closeBtn").style.opacity=c?1:.4;
  // figures
- const now=new Date(),wd=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-wd);
+ const now=parse(TODAY),wd=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-wd);
  let week=0;for(let i=0;i<=wd;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);week+=n(iso(d))}
  const act=Object.keys(days).filter(k=>n(k)>0);
  const tot=act.reduce((a,k)=>a+n(k),0);
  const best=act.slice().sort((a,b)=>n(b)-n(a))[0];
- let st=0,d=new Date();if(!n(iso(d)))d.setDate(d.getDate()-1);while(n(iso(d))){st++;d.setDate(d.getDate()-1)}
+ let st=0,d=parse(TODAY);if(!n(TODAY))d.setDate(d.getDate()-1);while(n(iso(d))){st++;d.setDate(d.getDate()-1)}
  const F=[[hm(week),"cette semaine"],[act.length?hm(Math.round(tot/act.length)):"–","moyenne par jour étudié"],[best?hm(n(best)):"–",best?"record, "+parse(best).toLocaleDateString("fr-BE",{day:"numeric",month:"short"}):"record"],[st+(st>1?" jours":" jour"),"d'affilée"]];
  const tc=act.reduce((a,k)=>a+cnt(k),0);
  const glob=`<div class="fig card glob"><div class="num"><b>${Math.floor(tot/60)}</b> h ${pad(tot%60)}</div><p>étudiées au total · ${tc} ${tc>1?"blocs":"bloc"} sur ${act.length} ${act.length>1?"jours":"jour"}</p></div>`;
  $("figs").innerHTML=glob+F.map(f=>`<div class="fig card"><div class="num">${esc(f[0])}</div><p>${esc(f[1])}</p></div>`).join("");
  // bars
- const L=[];for(let i=13;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);L.push(iso(x))}
+ const L=[];for(let i=13;i>=0;i--){const x=parse(TODAY);x.setDate(x.getDate()-i);L.push(iso(x))}
  const mx=Math.max(goal*60,...L.map(n));
  $("bars").innerHTML=L.map(k=>{const v=n(k);return `<div class="bar${k===TODAY?" today":""}" title="${dayName(k)}"><i style="height:${v/mx*88}%">${v?`<em>${hm(v).replace(" h ","h")}</em>`:""}</i></div>`}).join("")+`<div class="gline" style="bottom:${goal*60/mx*88}%"><span>objectif</span></div>`;
  $("xax").innerHTML=L.map(k=>`<small>${J[parse(k).getDay()]} ${parse(k).getDate()}<br><b class="bc">${cnt(k)?cnt(k)+" bl.":"–"}</b></small>`).join("");
@@ -579,7 +582,7 @@ async function change(delta,o={}){
  try{
   const prev=n(TODAY),day=mine.days[k]||(mine.days[k]={date:k,blocks:[],closed:null}),wasClosed=!!day.closed;
   if(delta>0){
-   const at=k===iso(new Date())?nowHM():null;
+    const at=k===studyDay(new Date())?nowHM():null;
    const{data,error}=await sb.from("blocks").insert({day:k,subject:ss,minutes:mm,ended_at:at}).select("id").single();
    if(error)throw error;
    day.blocks.push({id:data.id,s:ss,m:mm,at:at||""});
@@ -615,10 +618,9 @@ const mmss=ms=>{const x=Math.max(0,Math.ceil(ms/1000));return (x>=3600?Math.floo
 function tDraw(){
  const l=left(),tot=T.st==="idle"?lenV()*60000:T.m*60000;
  const finish=T.st==="run"?new Date(T.end):T.st==="idle"?new Date(Date.now()+lenV()*60000):null;
- const blockDay=T.st==="run"?T.k:T.st==="idle"?TODAY:null;
- const finishText=finish?(iso(finish)!==blockDay?"demain à ":"à ")+finish.toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"}):"";
+ const finishText=finish?(iso(finish)!==iso(new Date())?"demain à ":"à ")+finish.toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"}):"";
  const plannedMinutes=T.st==="idle"?lenV():T.m;
- const totalAfter=n(TODAY)+plannedMinutes;
+ const totalAfter=n(T.st==="idle"?TODAY:T.k)+plannedMinutes;
  $("tTime").textContent=mmss(l);$("tProg").style.width=(T.st==="idle"?0:Math.min(100,(1-l/tot)*100))+"%";
  $("timer").classList.toggle("run",T.st==="run");
  $("tStart").textContent=T.st==="run"?"Pause":T.st==="pause"?"Reprendre":"Lancer le timer";
@@ -647,7 +649,7 @@ $("tStart").onclick=()=>{
  unlockAudio();
  if(T.st==="run"){T={...T,st:"pause",left:T.end-Date.now()};delete T.end}
  else if(T.st==="pause"){T={...T,st:"run",end:Date.now()+T.left};delete T.left}
- else{const m=lenV();T={st:"run",m,s:$("subj").value||"Non précisé",k:iso(new Date()),end:Date.now()+m*60000};tSaveLS();foOpen();return}
+ else{const m=lenV();T={st:"run",m,s:$("subj").value||"Non précisé",k:studyDay(new Date()),end:Date.now()+m*60000};tSaveLS();foOpen();return}
  tSaveLS();tDraw();
 };
 $("tReset").onclick=()=>askReset();
@@ -737,8 +739,8 @@ async function loadFriends(){
  loadBoard();
 }
 async function loadBoard(){
- const wd=(new Date().getDay()+6)%7,mon=new Date();mon.setDate(mon.getDate()-wd);
- const since=lbMode==="w"?iso(mon):lbMode==="t"?iso(new Date()):null;
+ const today=parse(TODAY),wd=(today.getDay()+6)%7,mon=new Date(today);mon.setDate(today.getDate()-wd);
+ const since=lbMode==="w"?iso(mon):lbMode==="t"?TODAY:null;
  $("lbSub").textContent=lbMode==="w"?"Heures étudiées depuis lundi.":lbMode==="t"?"Heures étudiées aujourd'hui.":"Heures étudiées depuis le début du suivi.";
  const people=[{id:me.id,name:me.username},...FR.list];
  let rows=[];
@@ -799,7 +801,7 @@ async function sync(){if(!me||busy||Date.now()-lastSync<15000)return;lastSync=Da
 addEventListener("focus",sync);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden)sync()},60000);
-setInterval(()=>{if(iso(new Date())!==TODAY&&!viewing){render();$("logDate").max=iso(new Date())}},60000);
+setInterval(()=>{const today=studyDay(new Date());if(today!==TODAY){render();$("logDate").max=today;if(!logDateCustom)$("logDate").value=today;tDraw()}},60000);
 
 // ---------- auth ----------
 let mode="in",recovering=false;
