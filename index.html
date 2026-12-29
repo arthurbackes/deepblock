@@ -64,7 +64,13 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .add{background:var(--apr);color:#2a1a0e;border:0;font-weight:600;padding:0 22px}
 .ringbox{position:relative;max-width:300px;width:100%;margin:0 auto}
 .ringbox svg{width:100%;display:block}
-.ringlbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.flame-ring{position:absolute;inset:0;z-index:1;container-type:inline-size;pointer-events:none;opacity:0;transition:opacity .35s ease}
+.ringbox.complete .flame-ring{opacity:1}
+.flame-ring i{position:absolute;left:calc(50% - 4px);top:calc(50% - 7px);width:8px;height:14px;background:linear-gradient(180deg,#fff0ad 0%,#ffc567 38%,var(--apr) 76%,transparent 100%);clip-path:polygon(50% 0,67% 31%,100% 57%,79% 100%,21% 100%,0 57%,33% 31%);filter:drop-shadow(0 0 4px #f4b183aa);animation:flameFlicker 1.15s ease-in-out infinite alternate;animation-delay:var(--delay)}
+.ringbox.complete svg{filter:drop-shadow(0 0 7px #f4b18355);transition:filter .35s ease}
+.ringbox.complete .ringlbl .num{text-shadow:0 0 18px #f4b18377}
+@keyframes flameFlicker{from{transform:rotate(var(--angle)) translateY(-43cqi) scale(.78);opacity:.68}to{transform:rotate(var(--angle)) translateY(-46cqi) scale(1.08);opacity:1}}
+.ringlbl{position:absolute;inset:0;z-index:2;display:grid;place-content:center;text-align:center}
 .ringlbl .num{font-size:44px;font-weight:500;line-height:1}
 .ringlbl span{color:var(--mut);font-size:14px}
 .goal{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px;color:var(--mut);font-size:14px}
@@ -155,7 +161,7 @@ body.viewing #goal{pointer-events:none;opacity:.7}
    <p class="note own" id="status">Chargement…</p>
   </div>
   <div>
-   <div class="ringbox"><svg viewBox="0 0 200 200" id="ring"></svg>
+    <div class="ringbox"><svg viewBox="0 0 200 200" id="ring"></svg><div class="flame-ring" aria-hidden="true"><i style="--angle:0deg;--delay:-.2s"></i><i style="--angle:30deg;--delay:-.75s"></i><i style="--angle:60deg;--delay:-.4s"></i><i style="--angle:90deg;--delay:-.9s"></i><i style="--angle:120deg;--delay:-.1s"></i><i style="--angle:150deg;--delay:-.65s"></i><i style="--angle:180deg;--delay:-.35s"></i><i style="--angle:210deg;--delay:-.8s"></i><i style="--angle:240deg;--delay:-.05s"></i><i style="--angle:270deg;--delay:-.55s"></i><i style="--angle:300deg;--delay:-.3s"></i><i style="--angle:330deg;--delay:-.7s"></i></div>
     <div class="ringlbl"><div class="num" id="pct">0%</div><span id="ringSub">de l'objectif</span></div></div>
    <div class="goal"><label for="goal">Objectif / jour</label><input type="number" id="goal" min="0.5" max="16" step="0.5" value="6"><span>heures</span></div>
   </div>
@@ -460,6 +466,7 @@ $("logDate").addEventListener("change",()=>{logDateCustom=true});
 function render(){
  TODAY=studyDay(new Date());
  const t=n(TODAY),c=cnt(TODAY),G=goal*60;
+ document.querySelector(".ringbox").classList.toggle("complete",t>=G);
  $("dateLbl").textContent=(viewing?viewing.username+" · ":"")+"Aujourd'hui, "+dayName(TODAY);
  $("todayH").innerHTML=`<b>${Math.floor(t/60)}</b> h ${pad(t%60)}`;
  $("todayB").textContent=c+(c>1?" blocs":" bloc");
