@@ -370,7 +370,8 @@ const safeCol=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#9cb8b3";
 const hm=m=>{m=Math.round(m);return Math.floor(m/60)+" h "+pad(m%60)};
 const J=["dim","lun","mar","mer","jeu","ven","sam"];
 const dayName=s=>parse(s).toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
-const nowHM=()=>{const t=new Date();return pad(t.getHours())+":"+pad(t.getMinutes())};
+const hmAt=t=>pad(t.getHours())+":"+pad(t.getMinutes());
+const nowHM=()=>hmAt(new Date());
 let TODAY=studyDay(new Date());
 const PALETTE=["#7fc8b8","#8fb3f0","#f4b183","#d9a6d8","#e8d77e","#9fd38a","#f28fa0","#9cb8b3"];
 
@@ -585,7 +586,7 @@ async function change(delta,o={}){
  try{
   const prev=n(TODAY),day=mine.days[k]||(mine.days[k]={date:k,blocks:[],closed:null}),wasClosed=!!day.closed;
   if(delta>0){
-    const at=k===studyDay(new Date())?nowHM():null;
+    const end=o.end?new Date(o.end):new Date(),at=k===studyDay(end)?hmAt(end):null;
    const{data,error}=await sb.from("blocks").insert({day:k,subject:ss,minutes:mm,ended_at:at}).select("id").single();
    if(error)throw error;
    day.blocks.push({id:data.id,s:ss,m:mm,at:at||""});
@@ -638,15 +639,15 @@ function tDraw(){
 }
 function chime(){if(!ac)return;try{ac.resume();const t=ac.currentTime;[523.25,659.25,783.99].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.18,t+i*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+1.2);o.connect(g).connect(ac.destination);o.start(t+i*.22);o.stop(t+i*.22+1.3)})}catch(e){}}
 let committing=false;
-async function tCommit(mins,msg){
+async function tCommit(mins,msg,end){
  if(committing)return;committing=true;
  const st=T;T={st:"idle"};tSaveLS();tDraw();
- const ok=await change(1,{k:st.k,m:mins,s:st.s});
+ const ok=await change(1,{k:st.k,m:mins,s:st.s,end});
  committing=false;
- if(!ok){T=st;tSaveLS();tDraw();setTimeout(()=>tCommit(mins,msg),3000);return}
+ if(!ok){T=st;tSaveLS();tDraw();setTimeout(()=>tCommit(mins,msg,end),3000);return}
  status(msg);
 }
-function tFinish(){foClose();chime();tCommit(T.m,"Timer terminé : bloc de "+T.m+" min ajouté. Tu peux l'ajuster si besoin.")}
+function tFinish(){foClose();chime();tCommit(T.m,"Timer terminé : bloc de "+T.m+" min ajouté. Tu peux l'ajuster si besoin.",T.end)}
 const unlockAudio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
 $("tStart").onclick=()=>{
  unlockAudio();
