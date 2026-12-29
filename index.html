@@ -484,12 +484,14 @@ function render(){
  $("bars").innerHTML=L.map(k=>{const v=n(k);return `<div class="bar${k===TODAY?" today":""}" title="${dayName(k)}"><i style="height:${v/mx*88}%">${v?`<em>${hm(v).replace(" h ","h")}</em>`:""}</i></div>`}).join("")+`<div class="gline" style="bottom:${goal*60/mx*88}%"><span>objectif</span></div>`;
  $("xax").innerHTML=L.map(k=>`<small>${J[parse(k).getDay()]} ${parse(k).getDate()}<br><b class="bc">${cnt(k)?cnt(k)+" bl.":"–"}</b></small>`).join("");
  // history
+ const t2m=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+ const ft=m=>{const x=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(x/60))+":"+pad(x%60)};
+ const blockTimes=b=>{if(!/^\d\d:\d\d$/.test(b.at||""))return"Horaires indisponibles";const e=t2m(b.at);return ft(e-bm(b))+" → "+ft(e)};
  const hd=act.slice().sort().reverse(),shown=hd.slice(0,histN);
  $("hist").innerHTML=hd.length?`<div class="hrow head"><span>Jour</span><span>Blocs</span><span>Durée</span><span>Matières</span></div>`+shown.map(k=>{const b=days[k].blocks,m=n(k);
-  return `<div class="hrow${k===TODAY?" tod":""}"><span>${k===TODAY?"Aujourd'hui":esc(dayName(k))}${days[k].closed?'<span class="tag">clôturée</span>':""}</span><span>${b.length}</span><span class="num">${hm(m).replace(" h ","h")}</span><div class="stk" title="${esc(b.map(x=>(x.s||"Non précisé")+" "+bm(x)+" min").join(", "))}">${b.map(x=>`<i style="width:${bm(x)/m*100}%;background:${col(x.s||"Non précisé")}"></i>`).join("")}</div></div>`}).join(""):`<p class="sub">Rien encore.</p>`;
+  return `<div class="hrow${k===TODAY?" tod":""}"><span>${k===TODAY?"Aujourd'hui":esc(dayName(k))}${days[k].closed?'<span class="tag">clôturée</span>':""}</span><span>${b.length}</span><span class="num">${hm(m).replace(" h ","h")}</span><div class="stk" title="${esc(b.map(x=>(x.s||"Non précisé")+" "+bm(x)+" min").join(", "))}">${b.map(x=>`<i title="${esc((x.s||"Non précisé")+" · "+blockTimes(x))}" style="width:${bm(x)/m*100}%;background:${col(x.s||"Non précisé")}"></i>`).join("")}</div></div>`}).join(""):`<p class="sub">Rien encore.</p>`;
  $("moreBtn").hidden=hd.length<=histN;
  // start / end of days
- const t2m=t=>{const[h,m]=t.split(":").map(Number);return h*60+m},ft=m=>pad(Math.floor(m/60)%24)+":"+pad(Math.round(m)%60);
  const D=act.map(k=>{const b=(days[k].blocks||[]).filter(x=>/^\d\d:\d\d$/.test(x.at||""));if(!b.length)return null;
   const segs=b.map(x=>{const e=t2m(x.at);return{a:e-bm(x),e,c:col(x.s||"Non précisé")}});
   const st=Math.min(...segs.map(x=>x.a));let en=Math.max(...segs.map(x=>x.e));const cl=days[k].closed;if(cl&&/^\d\d:\d\d$/.test(cl)&&t2m(cl)>=en-5)en=t2m(cl);
@@ -499,7 +501,7 @@ function render(){
   $("dfigs").innerHTML=[[ft(av(x=>x.st)),"début moyen"],[ft(av(x=>x.en)),"fin moyenne"],[(act.reduce((a,k)=>a+cnt(k),0)/act.length).toFixed(1).replace(".",","),"blocs par jour en moyenne"]].map(f=>`<div class="card"><div class="num">${f[0]}</div><p>${f[1]}</p></div>`).join("");
   const A0=450,A1=1440,P=m=>Math.max(0,Math.min(100,(m-A0)/(A1-A0)*100)),ticks=[8,10,12,14,16,18,20,22,24];
   $("dax").innerHTML=`<span></span><div>${ticks.map(h=>`<span style="left:${P(h*60)}%">${h}h</span>`).join("")}</div><span></span><span></span>`;
-  $("dtl").innerHTML=D.slice(0,14).map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb">${x.c} ${x.c>1?"blocs":"bloc"} · <b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
+  $("dtl").innerHTML=D.slice(0,14).map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i title="${ft(g.a)} → ${ft(g.e)}" style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb">${x.c} ${x.c>1?"blocs":"bloc"} · <b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
  }else{$("dfigs").innerHTML="";$("dax").innerHTML="";$("dtl").innerHTML=`<p class="sub">Les heures apparaîtront après les premiers blocs.</p>`}
  // subjects
  const T={};act.forEach(k=>days[k].blocks.forEach(b=>{const s=b.s||"Non précisé";T[s]=(T[s]||0)+bm(b)}));
