@@ -28,7 +28,8 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
 <style>
 .top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;min-height:60px}
-.brand{font:600 18px Outfit,Inter,sans-serif;margin-right:auto}
+.brand{font:700 20px Outfit,Inter,sans-serif;margin-right:auto}
+.brand>span{color:var(--sea)}
 .brand b{color:var(--apr)}
 .who{color:var(--mut);font-size:14px}
 .ghost{background:transparent}
@@ -45,7 +46,7 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .pill[hidden]{display:none}
 </style>
 <header class="top"><div class="wrap">
- <span class="brand">Deepblock</span>
+ <span class="brand"><span>Deep</span><b>block</b></span>
  <nav class="tabs"><button id="tabMe" aria-current="true">Mon suivi</button><button id="tabFr">Amis<span class="pill" id="reqPill" hidden></span></button></nav>
  <span class="who" id="who"></span>
  <button class="ghost" id="outBtn">Déconnexion</button>
