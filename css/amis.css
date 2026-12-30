@@ -1,0 +1,18 @@
+/* Amis et classement */
+.fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.frow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.frow span{margin-right:auto}
+.frow small{color:var(--mut)}
+.frow small.live{display:block;color:var(--sea);margin-top:2px}.frow small.live.off{color:var(--mut)}.frow small.live[hidden]{display:none}
+.frow small.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+.addf{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.addf input{width:min(260px,100%)}
+.lb{display:grid;grid-template-columns:8em minmax(0,1fr) 5em;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.lb .rk{font:500 16px Outfit,Inter,sans-serif}
+.lb div{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.lb div i{display:block;height:100%;border-radius:7px;background:var(--sea)}
+.lb.me div i{background:var(--apr)}.lb.me .rk{color:var(--apr)}
+.lb span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.lbtabs{display:flex;gap:6px;margin-bottom:6px}
+.lbtabs button[aria-pressed="true"]{border-color:var(--apr);color:var(--apr)}
+@media(max-width:760px){.fr{grid-template-columns:1fr}}

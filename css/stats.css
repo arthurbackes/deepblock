@@ -1,0 +1,52 @@
+/* Chiffres, graphiques, journées, matières, historique */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fig .num{font-size:34px;font-weight:500;line-height:1.1}
+.fig p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.glob{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;background:var(--sf2)}
+.glob .num{font-size:clamp(40px,7vw,60px);font-weight:300;color:var(--apr)}
+.glob .num b{font-weight:700}
+.glob p{margin:0;font-size:15px}
+@media(max-width:720px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:190px;position:relative;margin-top:26px}
+.bar{height:100%;display:flex;align-items:flex-end}
+.bar i{display:block;width:100%;position:relative;background:var(--sea);border-radius:8px 8px 4px 4px;min-height:3px;opacity:.85;transition:height .5s}
+.bar.today i{background:var(--apr);opacity:1}
+.bar em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;font-style:normal;font-size:12px;color:var(--ink);white-space:nowrap}
+.xax{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;margin-top:6px}
+.xax .bc{font-weight:500;color:var(--sea);font-size:11px}
+.xax small{font-size:11px;color:var(--mut);text-align:center;white-space:nowrap}
+.gline{position:absolute;left:0;right:0;border-top:1px dashed var(--apr);opacity:.6;pointer-events:none}
+.srow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin:8px 0;max-width:760px}
+.srow div{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.srow div i{display:block;height:100%;border-radius:6px}
+.srow span:last-child{text-align:right;color:var(--mut)}
+@media(max-width:520px){.srow[style]{grid-template-columns:9em minmax(0,1fr) 4.5em!important}}
+.gline span{position:absolute;right:0;top:-18px;font-size:12px;color:var(--apr)}
+.dfigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.dfigs .num{font-size:30px;font-weight:500;line-height:1.1}.dfigs p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.drow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;align-items:center;padding:8px 0;font-size:14px}
+.drow .tl{position:relative;height:22px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px var(--grid,25%)) var(--sf);border-radius:6px}
+.drow .tl .span{position:absolute;top:0;bottom:0;border:1px solid var(--line);border-radius:6px;background:#ffffff08}
+.drow .tl i{position:absolute;top:4px;bottom:4px;border-radius:3px}
+.drow .hrs{font-variant-numeric:tabular-nums}
+.drow .dtog,.drow .dlist,.mob{display:none}
+.drow .nb{color:var(--mut);text-align:right;white-space:nowrap}.drow .nb b{color:var(--ink);font-weight:500}
+.dax{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;font-size:14px;color:var(--mut)}
+.dax div{position:relative;height:14px}.dax div span{position:absolute;font-size:11px;transform:translateX(-50%)}
+@media(max-width:600px){.dfigs .num{font-size:22px}.drow,.dax{grid-template-columns:5.4em minmax(0,1fr) 7.5em;gap:10px}.drow .hrs{display:none}.dax>span:nth-child(3){display:none}.dax div span:nth-child(even){display:none}}
+.subm{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 12px;min-height:44px}
+.chip i{width:12px;height:12px;border-radius:4px}
+.chip button{min-height:36px;padding:0 10px;background:transparent;border-color:transparent;color:var(--mut)}
+.subadd{display:flex;flex-wrap:wrap;gap:8px}
+.subadd input[type=color]{width:56px;padding:4px}
+.subadd input[type=text]{width:min(260px,100%)}
+.hist{max-width:860px}
+.hrow{display:grid;grid-template-columns:minmax(0,1.6fr) 5.5em 5.5em minmax(0,1.4fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hrow.head{color:var(--mut);font-size:13px;padding-top:0}
+.hrow.tod span:first-child{color:var(--apr);font-weight:600}
+.hrow .num{font-size:18px;font-weight:500}
+.stk{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line)}
+.stk i{display:block;height:100%}
+.more{margin-top:14px}
+@media(max-width:560px){.hrow{grid-template-columns:minmax(0,1fr) 3.6em 4.6em}.hrow .stk,.hrow.head span:last-child{grid-column:1/-1}.hrow.head span:last-child{display:none}}

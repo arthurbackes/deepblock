@@ -1,0 +1,28 @@
+/* Anneau de progression, objectif, flammes et explosion */
+.ringbox{position:relative;max-width:300px;width:100%;margin:0 auto}
+.ringbox svg{width:100%;display:block}
+#pMe{overflow-x:clip}
+.ringbox svg{position:relative;z-index:1}
+.flame{position:absolute;left:-25%;top:-25%;width:150%;height:150%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s ease}
+.ringbox.complete .flame{opacity:1}
+.goal{position:relative;z-index:1}
+.ringbox.complete svg circle{stroke:url(#molten)}
+.ringbox.complete svg{filter:drop-shadow(0 0 5px #ff8a2b99)}
+.ringbox.complete .ringlbl .num{color:#ffe9c2;text-shadow:0 0 22px #ff8a2b88}
+.ringlbl{position:absolute;inset:0;z-index:2;display:grid;place-content:center;text-align:center}
+.ringlbl .num{font-size:44px;font-weight:500;line-height:1}
+.ringlbl span{color:var(--mut);font-size:14px}
+.goal{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px;color:var(--mut);font-size:14px}
+.goal input{width:80px}.goal input:disabled{opacity:1;color:var(--ink);cursor:default;border-color:transparent;-moz-appearance:textfield;appearance:textfield;text-align:center}
+.goal input:disabled::-webkit-inner-spin-button{display:none}
+.ringbox.pop{animation:pop .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.08);filter:drop-shadow(0 0 22px #f4b18399)}100%{transform:scale(1);filter:none}}
+.ringbox[role=button]{cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.ringbox.charge{will-change:transform}
+.ringbox.charge .ringlbl .num{color:var(--hot);text-shadow:0 0 calc(var(--p)*30px) var(--hot)}
+.ringbox.boom{animation:boom .7s cubic-bezier(.2,1.5,.4,1)}@keyframes boom{0%{transform:scale(.94)}22%{transform:scale(1.16)}100%{transform:scale(1)}}
+.shock{position:absolute;inset:4%;border-radius:50%;pointer-events:none;z-index:3;border:10px solid #ffe0a0;animation:shock .8s cubic-bezier(.1,.7,.3,1) forwards}
+.shock.b{border-color:#ff8a2b;animation-duration:1.15s;animation-delay:.07s;opacity:0}
+.shock.f{border:0;background:radial-gradient(circle,#fff6dd 0%,#ffc15ecc 35%,transparent 70%);animation:flash .5s ease-out forwards}
+@keyframes shock{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.75);opacity:0;border-width:0}}
+@keyframes flash{0%{transform:scale(.7);opacity:.95}100%{transform:scale(1.5);opacity:0}}

@@ -1,0 +1,15 @@
+/* Page de connexion */
+#auth{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:18px;overflow:auto}
+#auth[hidden]{display:none}
+.abox{width:100%;max-width:420px}
+.abox h1{font:300 44px/1.05 Outfit,Inter,sans-serif;margin:0 0 6px}.abox h1 b{font-weight:700;color:var(--apr)}
+.abox>p{color:var(--mut);margin:0 0 24px}
+.abox form{display:grid;gap:12px}
+.abox label{display:grid;gap:6px;font-size:14px;color:var(--mut)}.abox label[hidden]{display:none}
+.abox input{width:100%}
+.abox .add{min-height:48px}
+.aswitch{display:flex;gap:6px;margin-bottom:18px}
+.aswitch button{flex:1}
+.aswitch button[aria-pressed="true"]{border-color:var(--apr);color:var(--apr)}
+.amsg{min-height:1.5em;font-size:14px;color:var(--apr);margin:4px 0 0}
+.alink{background:none;border:0;color:var(--mut);text-decoration:underline;min-height:36px;padding:0;justify-self:start}

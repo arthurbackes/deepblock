@@ -1,0 +1,20 @@
+/* Barre du haut et bandeau « tu regardes les stats de… » */
+.top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;min-height:60px}
+.brand{font:700 22px Outfit,Inter,sans-serif;margin-right:auto}
+.brand>span{color:var(--ink)}
+.brand b{color:var(--apr)}
+.who{color:var(--mut);font-size:14px}
+.ghost{background:transparent}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;border-color:transparent}
+.tabs button[aria-current="true"]{background:var(--sf2);border-color:var(--line)}
+.viewbar{background:var(--sf2);border-bottom:1px solid var(--line)}
+.viewbar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:56px}
+.viewbar[hidden]{display:none}
+.viewbar strong{color:var(--apr)}
+body.viewing .own{display:none!important}
+body.viewing #goal{pointer-events:none;opacity:.7}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--apr);color:#2a1a0e;font-size:12px;font-weight:600;margin-left:6px}
+.pill[hidden]{display:none}
+.ldot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sea);margin-left:6px}.ldot[hidden]{display:none}

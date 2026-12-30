@@ -1,0 +1,36 @@
+/* Timer : petite case et plein écran avec horloge à volets */
+.timer{margin-top:16px;padding:16px 18px;background:var(--sf2)}
+.tbar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.tbar i{display:block;height:100%;width:0;background:var(--sea);border-radius:4px;transition:width .3s linear}
+.timer.run .tbar i{background:var(--apr)}
+.trow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+#tTime{font-size:48px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.timer.run #tTime{color:var(--apr)}
+.tbtns{display:flex;flex-wrap:wrap;gap:8px}
+.tsub{margin:10px 0 0;font-size:13px;color:var(--mut)}
+#tEnd{margin-top:4px;color:var(--apr)}
+.fo{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:20px;animation:fade .4s ease}
+.fo[hidden]{display:none}
+.fsub{margin:0;color:var(--mut);font-size:16px;text-align:center}
+.clock{display:flex;align-items:center;gap:.08em;font-family:Outfit,Inter,sans-serif;font-size:clamp(56px,15vw,190px);color:var(--ink)}
+.clock .sep{width:.32em;text-align:center;color:var(--mut);font-weight:300;line-height:1}
+.fd{position:relative;width:.9em;height:1.3em;perspective:3em}
+.fd::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--bg);z-index:3}
+.h{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#1d4a56;backface-visibility:hidden}
+.h b{display:block;height:200%;line-height:1.3em;text-align:center;font-weight:500}
+.h.t{top:0;border-radius:.1em .1em 0 0}
+.h.b{bottom:0;border-radius:0 0 .1em .1em;background:#215360}.h.b b{transform:translateY(-50%)}
+.h.ft{transform-origin:bottom;animation:ft .28s ease-in forwards;z-index:2}
+.h.fb{transform-origin:top;transform:rotateX(90deg);animation:fb .28s ease-out .28s forwards;z-index:2}
+@keyframes ft{to{transform:rotateX(-90deg)}}@keyframes fb{to{transform:rotateX(0)}}
+.fo.run .clock{color:var(--apr)}
+.fbar{width:min(560px,86vw);height:6px;border-radius:4px;background:var(--line);overflow:hidden}
+.fbar i{display:block;height:100%;width:0;background:var(--apr);transition:width .3s linear}
+.fbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fpals{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;min-height:38px;max-width:min(760px,92vw);color:var(--mut);font-size:14px}
+.fpals .pal{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 14px 5px 5px;border-radius:20px;background:var(--sf);border:1px solid var(--line);animation:fade .5s ease}
+.pal .av{position:relative;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);color:var(--ink);font-weight:600;font-size:13px}
+.pal .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;background:var(--sea);border:2px solid var(--sf)}
+.pal b{color:var(--ink);font-weight:500}.pal .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal.off{opacity:.6}.pal.off .av::after{background:var(--mut)}
+#tTime{cursor:pointer}

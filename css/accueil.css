@@ -1,0 +1,11 @@
+/* Haut de « Mon suivi » : total du jour, matière, durée, boutons */
+.hero{padding:34px 0 30px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero h1{font-size:15px;font-weight:500;color:var(--mut);margin:0 0 6px;letter-spacing:.01em}
+.big{font-size:clamp(56px,11vw,96px);font-weight:300;line-height:1;margin:0}
+.big b{font-weight:700;color:var(--apr)}
+.blocks{color:var(--mut);margin:10px 0 22px}
+.log{display:flex;flex-wrap:wrap;gap:5px 10px}.log::after{content:"";flex-basis:100%;order:1}.log button{order:2}
+.len{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:14px}.len input{width:84px}
+.close{margin-top:12px;background:transparent;border:1px solid var(--sea);color:var(--sea);font-weight:500}
+.close.on{border-color:var(--apr);color:var(--apr)}
+@media(max-width:720px){.hero{grid-template-columns:1fr}}

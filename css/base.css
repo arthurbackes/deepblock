@@ -1,0 +1,19 @@
+/* Couleurs, polices, boutons et éléments communs */
+:root{color-scheme:dark;--bg:#0f2a33;--sf:#15363f;--sf2:#1b4350;--ink:#e8f1ee;--mut:#9cb8b3;--sea:#7fc8b8;--apr:#f4b183;--line:#25505c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Outfit,Inter,sans-serif}
+h2{font-size:22px;font-weight:500;margin:0 0 4px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+section{padding:34px 0;border-top:1px solid var(--line)}
+.sub{color:var(--mut);font-size:14px;margin:0 0 18px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--sf2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--apr);outline-offset:2px}
+.card{background:var(--sf);border-radius:18px;padding:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.add{background:var(--apr);color:#2a1a0e;border:0;font-weight:600;padding:0 22px}
+.up{color:var(--sea)}.dn{color:var(--apr)}
+.tag{font-size:11px;color:var(--sea);border:1px solid var(--line);border-radius:8px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+@keyframes fade{from{opacity:0}}@keyframes up{from{opacity:0;transform:translateY(30px) scale(.96)}}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.add:active{transform:scale(.95)}.add{transition:transform .15s}
