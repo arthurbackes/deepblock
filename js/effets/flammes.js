@@ -12,7 +12,7 @@ float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+7.
 void main(){
  vec2 p=(gl_FragCoord.xy/res-.5)*1.5;float r=length(p);vec2 dir=p/max(r,1e-4);
  float an=atan(p.x,p.y),turn=fract(an/6.2831853+1.),lit=smoothstep(0.,.2,on*1.2-(1.-abs(an)/3.14159265));
- float d=(r-.425)/.27;
+ float d=(r-.425)/.18;
  float w=(fbm(vec3(dir*2.5+20.,r*5.-t*.8))-.5)*max(d,0.)*1.5,c=cos(w),s=sin(w);
  vec2 q=mat2(c,-s,s,c)*dir;
  float tall=(.3+.95*smoothstep(.25,.75,fbm(vec3(q*2.2+40.,t*.45))))*mix(.42,1.2,smoothstep(-1.,.35,dir.y));
