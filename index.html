@@ -60,7 +60,7 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .big{font-size:clamp(56px,11vw,96px);font-weight:300;line-height:1;margin:0}
 .big b{font-weight:700;color:var(--apr)}
 .blocks{color:var(--mut);margin:10px 0 22px}
-.log{display:flex;flex-wrap:wrap;gap:10px}
+.log{display:flex;flex-wrap:wrap;gap:5px 10px}.log::after{content:"";flex-basis:100%;order:1}.log button{order:2}
 .add{background:var(--apr);color:#2a1a0e;border:0;font-weight:600;padding:0 22px}
 .ringbox{position:relative;max-width:300px;width:100%;margin:0 auto}
 .ringbox svg{width:100%;display:block}
@@ -167,7 +167,6 @@ body.viewing #goal{pointer-events:none;opacity:.7}
    <p class="blocks" id="todayB">0 bloc</p>
    <div class="log own">
     <select id="subj" aria-label="Matière"></select>
-    <input type="date" id="logDate" aria-label="Jour">
     <label class="len"><input type="number" id="len" min="5" max="240" step="5" value="45" aria-label="Durée du bloc en minutes"><span>min</span></label>
     <button class="add" id="addBtn">+ 1 bloc</button>
     <button id="undoBtn" aria-label="Retirer le dernier bloc">− retirer</button>
@@ -248,7 +247,6 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 </div></section>
 
 <style>
-footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 </style>
 <section><div class="wrap">
  <h2>Par matière</h2>
@@ -353,12 +351,6 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 </div></section>
 </main>
 
-<footer><div class="wrap">
- <p>Les blocs durent 45 minutes par défaut, et tu peux changer leur durée avant d'en ajouter un. Le timer ajoute le bloc tout seul quand il se termine, même si tu as rechargé la page entre-temps. Tes stats sont visibles par toi et tes amis acceptés. Quand ton timer tourne, tes amis voient aussi la matière et l'heure de fin.</p>
- <label class="impl own"><input type="file" id="impIn" accept="application/json,.json" hidden><span>Importer une sauvegarde (.json)</span></label>
- <p class="note own" id="impMsg" role="status"></p>
-</div></footer>
-<style>.impl span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);color:var(--ink);cursor:pointer;font-size:15px}</style>
 
 <style>
 #auth{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:18px;overflow:auto}
@@ -367,7 +359,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 .abox h1{font:300 44px/1.05 Outfit,Inter,sans-serif;margin:0 0 6px}.abox h1 b{font-weight:700;color:var(--apr)}
 .abox>p{color:var(--mut);margin:0 0 24px}
 .abox form{display:grid;gap:12px}
-.abox label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.abox label{display:grid;gap:6px;font-size:14px;color:var(--mut)}.abox label[hidden]{display:none}
 .abox input{width:100%}
 .abox .add{min-height:48px}
 .aswitch{display:flex;gap:6px;margin-bottom:18px}
@@ -378,8 +370,8 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 </style>
 <div id="auth" hidden>
  <div class="abox">
-  <h1>Mes heures <b>d'étude</b></h1>
-  <p>Suis tes blocs, garde tes stats sur tous tes appareils et compare-toi à tes amis.</p>
+  <h1>Deep<b>block</b></h1>
+  <p>Un bloc à la fois.</p>
   <div class="aswitch"><button id="aIn" aria-pressed="true">Connexion</button><button id="aUp" aria-pressed="false">Créer un compte</button></div>
   <form id="aForm">
   <label id="uRow" hidden>Pseudo (visible par tes amis)<input type="text" id="aUser" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères : lettres, chiffres et espaces"></label>
@@ -411,13 +403,11 @@ button,a,label,.ringbox{touch-action:manipulation}
  /* accueil */
  .hero{padding:22px 0 24px;gap:26px}
  .blocks{margin:6px 0 16px}
- /* matière + durée, puis la date seule sur sa ligne (Safari iPhone refuse de la rétrécir), puis les boutons */
- .log{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .log::after{display:none}
+ .log{display:grid;gap:10px;grid-template-columns:repeat(12,minmax(0,1fr))}
  .log select{grid-area:1/1/2/8;width:100%;text-overflow:ellipsis}
  .log .len{grid-area:1/8/2/13}
- .log input[type=date]{grid-area:2/1/3/13;-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;height:44px;line-height:42px;text-align:left}
- .log input[type=date]::-webkit-date-and-time-value{text-align:left}
- #addBtn{grid-area:3/1/4/8}#undoBtn{grid-area:3/8/4/13}
+ #addBtn{grid-area:2/1/3/8}#undoBtn{grid-area:2/8/3/13}
  .len input{width:auto;flex:1}
  .log button{width:100%;padding:0 4px;min-height:48px}
  .tbtns{flex:1 0 auto}#tStart{flex:1}
@@ -596,9 +586,6 @@ try{const v=+localStorage.getItem("etude-len");if(v>=5&&v<=240)$("len").value=v}
 const lenV=()=>Math.max(5,Math.min(240,Math.round(+$("len").value||45)));
 const lbl=()=>{$("addBtn").textContent="+ bloc de "+lenV()+" min"};lbl();
 $("len").addEventListener("input",()=>{lbl();try{localStorage.setItem("etude-len",lenV())}catch(e){}});
-let logDateCustom=false;
-$("logDate").value=TODAY;$("logDate").max=TODAY;
-$("logDate").addEventListener("change",()=>{logDateCustom=true});
 
 // ---------- anneau de feu (objectif atteint) ----------
 const flame=(()=>{
@@ -895,7 +882,7 @@ let busy=false;
 async function change(delta,o={}){
  if(busy||!me)return false;busy=true;let ok=false;
  if(viewing)viewSelf();
- const k=o.k||$("logDate").value||TODAY,mm=o.m||lenV(),ss=o.s||$("subj").value||"Non précisé";
+ const k=o.k||studyDay(new Date()),mm=o.m||lenV(),ss=o.s||$("subj").value||"Non précisé";
  try{
   const prev=n(TODAY),day=mine.days[k]||(mine.days[k]={date:k,blocks:[],closed:null});
   if(delta>0){
@@ -904,7 +891,7 @@ async function change(delta,o={}){
    if(error)throw error;
    day.blocks.push({id:data.id,s:ss,m:mm,at:at||""});
   }else{
-   const last=day.blocks[day.blocks.length-1];if(!last){busy=false;status("Aucun bloc à retirer ce jour-là.");return false}
+   const last=day.blocks[day.blocks.length-1];if(!last){busy=false;status("Aucun bloc à retirer aujourd'hui.");return false}
    const{error}=await sb.from("blocks").delete().eq("id",last.id);if(error)throw error;
    day.blocks.pop();if(!day.blocks.length)delete mine.days[k];
   }
@@ -924,7 +911,7 @@ $("dtl").addEventListener("click",e=>{
  const on=d.classList.toggle("open");openDays[on?"add":"delete"](d.dataset.day);d.querySelector(".dtog").setAttribute("aria-expanded",on);
 });
 $("moreBtn").onclick=()=>{histN+=14;render()};
-$("addBtn").onclick=()=>{unlockAudio();if(($("logDate").value||TODAY)===studyDay(new Date()))withGoal(()=>change(1));else change(1)};$("undoBtn").onclick=()=>change(-1);
+$("addBtn").onclick=()=>{unlockAudio();withGoal(()=>change(1))};$("undoBtn").onclick=()=>change(-1);
 
 // ---------- generic confirm dialog ----------
 let cfAction=null;
@@ -1178,40 +1165,13 @@ $("pFr").addEventListener("click",async e=>{
   if(k==="remove")askConfirm("Retirer "+nm+" ?","Vous ne verrez plus les stats l'un de l'autre.","Retirer",go);else go()}
 });
 
-// ---------- import (ancienne version) ----------
-$("impIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!me)return;
- const im=t=>{$("impMsg").textContent=t;status(t)};
- im("Import en cours…");
- let d;try{d=JSON.parse(await f.text())}catch(err){im("Ce fichier n'est pas un fichier .json valide. Choisis mes-donnees.json (pas le zip).");return}
- if(!d||!d.days||typeof d.days!=="object"){im("Ce fichier .json ne contient pas de données de l'app.");return}
- let step="matières";
- try{
-  const have=new Set(mine.subjects.map(s=>s.name));let pos=mine.subjects.length;
-  const subs=[...(Array.isArray(d.subjects)?d.subjects:[])];
-  Object.values(d.days).forEach(v=>(v.blocks||[]).forEach(b=>{if(b.s&&b.s!=="Non précisé"&&!subs.some(x=>x.name===b.s))subs.push({name:String(b.s)})}));
-  const newSubs=subs.filter(s=>s.name&&!have.has(s.name)).map(s=>({name:String(s.name).slice(0,40),color:safeCol(s.color)===s.color?s.color:PALETTE[pos%PALETTE.length],position:pos++}));
-  if(newSubs.length){const r=await sb.from("subjects").insert(newSubs);if(r.error)throw r.error}
-  const rows=[],closed=[];
-  for(const[k,v]of Object.entries(d.days)){
-   if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v.blocks)||mine.days[k])continue;
-   v.blocks.forEach(b=>rows.push({day:k,subject:String(b.s||"Non précisé").slice(0,40),minutes:Math.max(1,Math.min(480,Math.round(+b.m||45))),ended_at:/^\d\d:\d\d$/.test(b.at||"")?b.at:null}));
-   if(v.closed&&/^\d\d:\d\d$/.test(v.closed))closed.push({user_id:me.id,day:k,closed_at:v.closed});
-  }
-  step="blocs";for(let i=0;i<rows.length;i+=500){const r=await sb.from("blocks").insert(rows.slice(i,i+500));if(r.error)throw r.error}
-  step="journées";if(closed.length){const r=await sb.from("days").upsert(closed);if(r.error)throw r.error}
-  if(d.goal&&!goalLocked())await sb.from("profiles").update({goal_hours:Math.max(.5,Math.min(16,+d.goal))}).eq("id",me.id);
-  step="rechargement";await refreshMine();
-  im(rows.length?rows.length+" blocs importés sur "+new Set(rows.map(r=>r.day)).size+" jours. Les jours déjà présents ont été gardés.":"Rien de nouveau à importer : ces jours sont déjà dans ton compte.");
-  if(rows.length)scrollTo({top:0,behavior:"smooth"});
- }catch(err){im("Import interrompu (étape : "+step+"). Détail : "+(err?.message||err))}
-};
 // ---------- sync between devices ----------
 let lastSync=0;
 async function sync(){if(!me||busy||Date.now()-lastSync<15000)return;lastSync=Date.now();try{await refreshMine()}catch(e){}if(!$("pFr").hidden)loadFriends()}
 addEventListener("focus",sync);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden)sync()},60000);
-setInterval(()=>{const today=studyDay(new Date());if(today!==TODAY){render();$("logDate").max=today;if(!logDateCustom)$("logDate").value=today;tDraw()}},60000);
+setInterval(()=>{const today=studyDay(new Date());if(today!==TODAY){render();tDraw()}},60000);
 
 // ---------- auth ----------
 let mode="in",recovering=false;
