@@ -9,18 +9,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- L'ordre compte : mobile.css en dernier. Changer ?v= à chaque mise en ligne. -->
-<link rel="stylesheet" href="css/base.css?v=3">
-<link rel="stylesheet" href="css/entete.css?v=3">
-<link rel="stylesheet" href="css/accueil.css?v=3">
-<link rel="stylesheet" href="css/anneau.css?v=3">
-<link rel="stylesheet" href="css/timer.css?v=3">
-<link rel="stylesheet" href="css/pause.css?v=3">
-<link rel="stylesheet" href="css/fenetres.css?v=3">
-<link rel="stylesheet" href="css/effets.css?v=3">
-<link rel="stylesheet" href="css/stats.css?v=3">
-<link rel="stylesheet" href="css/amis.css?v=3">
-<link rel="stylesheet" href="css/connexion.css?v=3">
-<link rel="stylesheet" href="css/mobile.css?v=3">
+<link rel="stylesheet" href="css/base.css?v=4">
+<link rel="stylesheet" href="css/entete.css?v=4">
+<link rel="stylesheet" href="css/accueil.css?v=4">
+<link rel="stylesheet" href="css/anneau.css?v=4">
+<link rel="stylesheet" href="css/timer.css?v=4">
+<link rel="stylesheet" href="css/fenetres.css?v=4">
+<link rel="stylesheet" href="css/pause.css?v=4">
+<link rel="stylesheet" href="css/effets.css?v=4">
+<link rel="stylesheet" href="css/stats.css?v=4">
+<link rel="stylesheet" href="css/amis.css?v=4">
+<link rel="stylesheet" href="css/connexion.css?v=4">
+<link rel="stylesheet" href="css/mobile.css?v=4">
 </head>
 <body>
 
@@ -118,14 +118,16 @@
  <p class="msg" id="cfM"></p>
  <div class="acts"><button id="cfNo">Annuler</button><button class="add" id="cfYes">Réinitialiser</button></div>
 </div></div>
-<div class="pause" id="pauseCarte" role="region" aria-label="Pause" hidden>
- <p id="pauseTitre"></p>
- <div class="gset" id="pauseChoix" hidden>
-  <button id="pauseMoins" aria-label="Moins de minutes">−</button>
-  <label class="num"><input type="number" id="pauseMinutes" min="1" max="120" inputmode="numeric" aria-label="Durée de la pause en minutes"> min</label>
-  <button id="pausePlus" aria-label="Plus de minutes">+</button>
- </div>
- <div id="pauseBoutons"></div>
+<div class="ov" id="pauseChoix" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitre"><div class="sum cfd">
+ <h3 id="pauseTitre" class="cft">Pause de combien ?</h3>
+ <div class="gset"><button id="pauseMoins" aria-label="Moins de minutes">−</button><label class="num"><input type="number" id="pauseMinutes" min="1" max="120" inputmode="numeric" aria-label="Durée de la pause en minutes"> min</label><button id="pausePlus" aria-label="Plus de minutes">+</button></div>
+ <div class="acts"><button id="pauseNon">Annuler</button><button class="add" id="pauseGo">C'est parti</button></div>
+</div></div>
+<div class="fo" id="pauseEcran" hidden role="dialog" aria-modal="true" aria-label="Timer de pause">
+ <p class="fsub" id="pauseTexte"></p>
+ <div class="clock" id="pauseHorloge" aria-live="off"></div>
+ <div class="fbar"><i id="pauseBarre"></i></div>
+ <div class="fbtns"><button id="pauseStop"></button></div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <main id="pFr" hidden>
@@ -169,27 +171,28 @@
  </div>
 </div>
 <!-- L'ordre compte : chaque fichier utilise les précédents, demarrage.js en dernier. -->
-<script src="js/config.js?v=3"></script>
-<script src="js/outils.js?v=3"></script>
-<script src="js/donnees.js?v=3"></script>
-<script src="js/matieres.js?v=3"></script>
-<script src="js/effets/flammes.js?v=3"></script>
-<script src="js/affichage.js?v=3"></script>
-<script src="js/objectif.js?v=3"></script>
-<script src="js/effets/confettis.js?v=3"></script>
-<script src="js/effets/objectif-atteint.js?v=3"></script>
-<script src="js/bilan.js?v=3"></script>
-<script src="js/blocs.js?v=3"></script>
-<script src="js/confirmation.js?v=3"></script>
-<script src="js/timer/timer.js?v=3"></script>
-<script src="js/timer/plein-ecran.js?v=3"></script>
-<script src="js/pause.js?v=3"></script>
-<script src="js/navigation.js?v=3"></script>
-<script src="js/amis/amis.js?v=3"></script>
-<script src="js/amis/direct.js?v=3"></script>
-<script src="js/amis/classement.js?v=3"></script>
-<script src="js/synchro.js?v=3"></script>
-<script src="js/connexion.js?v=3"></script>
-<script src="js/demarrage.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/outils.js?v=4"></script>
+<script src="js/donnees.js?v=4"></script>
+<script src="js/matieres.js?v=4"></script>
+<script src="js/effets/flammes.js?v=4"></script>
+<script src="js/affichage.js?v=4"></script>
+<script src="js/objectif.js?v=4"></script>
+<script src="js/effets/confettis.js?v=4"></script>
+<script src="js/effets/objectif-atteint.js?v=4"></script>
+<script src="js/bilan.js?v=4"></script>
+<script src="js/blocs.js?v=4"></script>
+<script src="js/confirmation.js?v=4"></script>
+<script src="js/timer/timer.js?v=4"></script>
+<script src="js/timer/horloge.js?v=4"></script>
+<script src="js/timer/plein-ecran.js?v=4"></script>
+<script src="js/pause.js?v=4"></script>
+<script src="js/navigation.js?v=4"></script>
+<script src="js/amis/amis.js?v=4"></script>
+<script src="js/amis/direct.js?v=4"></script>
+<script src="js/amis/classement.js?v=4"></script>
+<script src="js/synchro.js?v=4"></script>
+<script src="js/connexion.js?v=4"></script>
+<script src="js/demarrage.js?v=4"></script>
 </body>
 </html>

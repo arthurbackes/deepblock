@@ -30,7 +30,7 @@ function tDraw(){
  $("tEnd").hidden=!finish;$("tEnd").textContent=finish?"Fin "+(T.st==="idle"?"prévue":"estimée")+" "+finishText+" · total après ce bloc : "+hm(totalAfter):"";
  document.title=T.st==="run"?mmss(l)+" · "+T0:T0;
  if(!$("fo").hidden){if(T.st==="idle"){foClose();return}
-  flipSet(mmss(l).padStart(mmss(l).length>5?7:5,"0"));$("fProg").style.width=$("tProg").style.width;
+  horlogeBloc.afficher(texteHorloge(l));$("fProg").style.width=$("tProg").style.width;
   $("fo").classList.toggle("run",T.st==="run");$("fPause").textContent=T.st==="run"?"Pause":"Reprendre";
   $("fSub").textContent=(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min"+(finish?" · fin estimée "+finishText:"")}
 }

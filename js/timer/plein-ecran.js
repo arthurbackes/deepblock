@@ -1,6 +1,5 @@
-/* Timer plein écran : horloge à volets, tic-tac, boutons */
-// flip clock
-const FC=$("clock");let fcStr="";
+/* Timer de bloc en plein écran : tic-tac, boutons */
+const horlogeBloc=creerHorloge($("clock"));
 let snd=true;try{snd=localStorage.getItem("etude-snd")!=="0"}catch(e){}
 let nb=null;
 function tickSound(){
@@ -13,22 +12,7 @@ function tickSound(){
 }
 const sndLbl=()=>{$("fSnd").textContent="Tic-tac : "+(snd?"activé":"coupé");$("fSnd").setAttribute("aria-pressed",snd)};sndLbl();
 $("fSnd").onclick=()=>{snd=!snd;try{localStorage.setItem("etude-snd",snd?"1":"0")}catch(e){}sndLbl();if(snd)unlockAudio()};
-function flipSet(str){
- if(str===fcStr)return;
- if(str.length!==fcStr.length){FC.innerHTML=[...str].map(c=>c===":"?'<span class="sep">:</span>':`<div class="fd"><span class="h t"><b>${c}</b></span><span class="h b"><b>${c}</b></span></div>`).join("");fcStr=str;return}
- const ds=FC.children;tickSound();
- [...str].forEach((c,i)=>{const o=fcStr[i];if(c===o||c===":")return;const el=ds[i];
-  el.querySelector(".h.t:not(.ft) b").textContent=c;
-  if(RM||document.hidden){el.querySelector(".h.b:not(.fb) b").textContent=c;return}
-  el.querySelectorAll(".ft,.fb").forEach(x=>x.remove());
-  const a=document.createElement("span");a.className="h t ft";a.innerHTML=`<b>${o}</b>`;
-  const b=document.createElement("span");b.className="h b fb";b.innerHTML=`<b>${c}</b>`;
-  el.append(a,b);
-  b.addEventListener("animationend",()=>{el.querySelector(".h.b:not(.fb) b").textContent=c;a.remove();b.remove()},{once:true});
- });
- fcStr=str;
-}
-const foOpen=()=>{$("fo").hidden=false;fcStr="";tDraw()};
+const foOpen=()=>{$("fo").hidden=false;horlogeBloc.reinitialiser();tDraw()};
 const foClose=()=>{$("fo").hidden=true};
 $("fMin").onclick=foClose;
 $("tTime").onclick=()=>{if(T.st!=="idle"){unlockAudio();foOpen()}};

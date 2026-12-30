@@ -50,7 +50,7 @@ void main(){
  }
  function loop(now){
   raf=0;if(!want||!seen||!gl)return;
-  if(now-last>=15&&$("fo").hidden){last=now;draw(now)}
+  if(now-last>=15&&$("fo").hidden&&$("pauseEcran").hidden){last=now;draw(now)}
   if(!still.matches)raf=requestAnimationFrame(loop);
  }
  const kick=()=>{if(want&&seen&&!raf)raf=requestAnimationFrame(loop)};
