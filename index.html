@@ -106,6 +106,12 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .fbar{width:min(560px,86vw);height:6px;border-radius:4px;background:var(--line);overflow:hidden}
 .fbar i{display:block;height:100%;width:0;background:var(--apr);transition:width .3s linear}
 .fbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fpals{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;min-height:38px;max-width:min(760px,92vw);color:var(--mut);font-size:14px}
+.fpals .pal{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 14px 5px 5px;border-radius:20px;background:var(--sf);border:1px solid var(--line);animation:fade .5s ease}
+.pal .av{position:relative;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);color:var(--ink);font-weight:600;font-size:13px}
+.pal .av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;background:var(--sea);border:2px solid var(--sf)}
+.pal b{color:var(--ink);font-weight:500}.pal .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal.off{opacity:.6}.pal.off .av::after{background:var(--mut)}
 .cfd{max-width:400px}.cft{font:500 22px Outfit,Inter,sans-serif!important;color:var(--ink)!important;margin:0 0 8px!important}
 #tTime{cursor:pointer}
 .close{margin-top:12px;background:transparent;border:1px solid var(--sea);color:var(--sea);font-weight:500}
@@ -295,6 +301,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
  <div class="clock" id="clock" aria-live="off"></div>
  <div class="fbar"><i id="fProg"></i></div>
  <div class="fbtns"><button class="add" id="fPause">Pause</button><button id="fP5">+5 min</button><button id="fP10">+10 min</button><button id="fSave">Enregistrer maintenant</button><button id="fReset">Réinitialiser</button><button id="fSnd" aria-pressed="true">Son : activé</button><button id="fMin">Réduire</button></div>
+ <div class="fpals" id="fPals" aria-label="Amis qui étudient en ce moment"></div>
 </div>
 <div class="ov" id="cf" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfT"><div class="sum cfd">
  <h3 id="cfT" class="cft">Réinitialiser le timer ?</h3>
@@ -862,6 +869,14 @@ function drawLive(){
   el.textContent=p.pause?"En pause · "+p.s.slice(0,40):"Étudie "+p.s.slice(0,40);
  });
  $("liveDot").hidden=!any;
+ drawPals();
+}
+// amis qui étudient, affichés sous le timer plein écran (ceux en pause à la fin)
+let palsHtml="";
+function drawPals(){
+ const L=FR.list.map(f=>({n:f.name,p:liveOf(f.id)})).filter(x=>x.p).sort((a,b)=>!!a.p.pause-!!b.p.pause),max=6;
+ const h=L.slice(0,max).map(({n,p})=>`<span class="pal${p.pause?" off":""}"><span class="av" aria-hidden="true">${esc([...n][0].toUpperCase())}</span><span class="tx"><b>${esc(n)}</b> · ${p.pause?"en pause":esc(p.s.slice(0,40))}</span></span>`).join("")+(L.length>max?`<span>+${L.length-max}</span>`:"");
+ if(h!==palsHtml){palsHtml=h;$("fPals").innerHTML=h}
 }
 setInterval(()=>{pubLive();drawLive()},10000);
 
