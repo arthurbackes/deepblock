@@ -76,7 +76,12 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .ringlbl .num{font-size:44px;font-weight:500;line-height:1}
 .ringlbl span{color:var(--mut);font-size:14px}
 .goal{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:10px;color:var(--mut);font-size:14px}
-.goal input{width:80px}
+.goal input{width:80px}.goal input:disabled{opacity:1;color:var(--ink);cursor:not-allowed;border-color:transparent;-moz-appearance:textfield;appearance:textfield;text-align:center}
+.goal input:disabled::-webkit-inner-spin-button{display:none}
+.gset{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.5vw,18px);margin:14px 0 4px}
+.gset button{flex:none;width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;line-height:1}
+.gset .num{min-width:3.5em;font-size:clamp(38px,11.5vw,54px);font-weight:300;line-height:1.1}.gset .num b{font-weight:700;color:var(--apr)}
+.sum .ghint{margin:0 0 20px;color:var(--mut);font-size:14px}
 .len{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:14px}.len input{width:84px}
 .timer{margin-top:16px;padding:16px 18px;background:var(--sf2)}
 .tbar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:12px}
@@ -170,7 +175,7 @@ body.viewing #goal{pointer-events:none;opacity:.7}
   <div>
     <div class="ringbox"><svg viewBox="0 0 200 200" id="ring"></svg><canvas class="flame" id="flame" aria-hidden="true"></canvas>
     <div class="ringlbl"><div class="num" id="pct">0%</div><span id="ringSub">de l'objectif</span></div></div>
-   <div class="goal"><label for="goal">Objectif / jour</label><input type="number" id="goal" min="0.5" max="16" step="0.5" value="6"><span>heures</span></div>
+   <div class="goal"><label for="goal" id="goalLbl">Objectif / jour</label><input type="number" id="goal" min="0.5" max="16" step="0.5" value="6"><span>heures</span></div>
   </div>
  </div>
 </div>
@@ -302,6 +307,12 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
  <div class="fbtns"><button class="add" id="fPause">Pause</button><button id="fP5">+5 min</button><button id="fP10">+10 min</button><button id="fSave">Enregistrer maintenant</button><button id="fReset">Réinitialiser</button><button id="fSnd" aria-pressed="true">Son : activé</button><button id="fMin">Réduire</button></div>
  <div class="fpals" id="fPals" aria-label="Amis qui étudient en ce moment"></div>
 </div>
+<div class="ov" id="gp" hidden role="dialog" aria-modal="true" aria-labelledby="gpT"><div class="sum cfd">
+ <h3 id="gpT" class="cft">Ton objectif du jour ?</h3>
+ <div class="gset"><button id="gpLess" aria-label="Une demi-heure de moins">−</button><div class="num" id="gpV" aria-live="polite"></div><button id="gpMore" aria-label="Une demi-heure de plus">+</button></div>
+ <p class="ghint" id="gpH"></p>
+ <div class="acts"><button id="gpNo">Annuler</button><button class="add" id="gpYes">C'est parti</button></div>
+</div></div>
 <div class="ov" id="cf" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfT"><div class="sum cfd">
  <h3 id="cfT" class="cft">Réinitialiser le timer ?</h3>
  <p class="msg" id="cfM"></p>
@@ -429,10 +440,12 @@ async function loadUser(uid){
 function show(data){
  view=data;days=data.days;goal=data.goal;
  COL={"Non précisé":"#5d8a88"};data.subjects.forEach(s=>COL[s.name]=safeCol(s.color));
- $("goal").value=goal;render();
+ render();
 }
 async function refreshMine(){
- const d=await loadUser(me.id);mine=d;me.goal=d.goal;
+ const d=await loadUser(me.id);mine=d;
+ const gs=goalSet();if(gs?.p){mine.goal=gs.g;goalPush(gs.g).then(x=>{if(!x.error)goalStore({...gs,p:0})},()=>{})} // pas encore confirmé : on renvoie
+ me.goal=mine.goal;
  if(!viewing){show(mine);fillSubjects();tDraw();}
 }
 
@@ -535,6 +548,9 @@ void main(){
 
 function render(){
  TODAY=studyDay(new Date());
+ const gl=!viewing&&goalLocked();if(document.activeElement!==$("goal")||gl)$("goal").value=goal;
+ $("goal").disabled=gl||!!viewing;$("goalLbl").textContent=gl?"🔒 Objectif du jour":"Objectif / jour";
+ $("goal").title=gl?"Fixé au premier bloc, modifiable demain à partir de 6 h":"";
  const t=n(TODAY),c=cnt(TODAY),G=goal*60;
  document.querySelector(".ringbox").classList.toggle("complete",t>=G);flame.set(t>=G);
  $("dateLbl").textContent=(viewing?viewing.username+" · ":"")+"Aujourd'hui, "+dayName(TODAY);
@@ -592,8 +608,44 @@ function render(){
  const ts=Object.entries(T).sort((a,b)=>b[1]-a[1]),tm=Math.max(1,...ts.map(x=>x[1]));
  $("subjects").innerHTML=ts.length?ts.map(([s,v])=>`<div class="srow" style="grid-template-columns:13em minmax(0,1fr) 4.5em"><span>${esc(s)}</span><div><i style="width:${v/tm*100}%;background:${col(s)}"></i></div><span>${hm(v)}</span></div>`).join(""):`<p class="sub">Rien encore.</p>`;
 }
-$("goal").addEventListener("change",async()=>{if(viewing)return;const g=Math.round(Math.max(0.5,Math.min(16,+$("goal").value||6))*2)/2;goal=g;mine.goal=g;render();
- const{error}=await sb.from("profiles").update({goal_hours:g}).eq("id",me.id);if(error)status("Objectif non enregistré, réessaie.")});
+// ---------- objectif du jour : fixé au premier bloc, puis verrouillé jusqu'au lendemain 6 h ----------
+// Verrouillé si un bloc existe aujourd'hui, ou si l'objectif vient d'être validé ici (timer pas encore fini).
+let goalMem=null; // {d: jour, g: objectif, p: 1 tant que Supabase ne l'a pas confirmé}
+const GK=()=>"etude-goal-"+me.id;
+function goalSet(){
+ let v=goalMem;try{v=JSON.parse(localStorage.getItem(GK())||"null")||goalMem}catch(e){}
+ return v&&v.d===studyDay(new Date())&&v.g>=.5&&v.g<=16?v:null;
+}
+const goalLocked=()=>!!me&&(!!goalSet()||!!mine.days[studyDay(new Date())]?.blocks.length);
+const goalStore=v=>{goalMem=v;try{localStorage.setItem(GK(),JSON.stringify(v))}catch(e){}};
+const goalClamp=v=>Math.round(Math.max(.5,Math.min(16,v||6))*2)/2;
+const goalPush=g=>sb.from("profiles").update({goal_hours:g}).eq("id",me.id);
+async function goalFix(g){
+ const v={d:studyDay(new Date()),g,p:1};goalStore(v);mine.goal=g;if(!viewing)goal=g;render();
+ let ok=false;try{ok=!(await goalPush(g)).error}catch(e){}
+ if(ok){goalStore({...v,p:0});try{localStorage.setItem("etude-maj-"+me.id,Date.now())}catch(e){}}
+}
+$("goal").addEventListener("change",async()=>{if(viewing)return;if(goalLocked()){$("goal").value=mine.goal;render();return}
+ const g=goalClamp(+$("goal").value);goal=g;mine.goal=g;render();
+ const{error}=await goalPush(g);if(error)status("Objectif non enregistré, réessaie.")});
+let gpG=6,gpFn=null;
+function gpDraw(){
+ const c=Math.ceil(gpG*60/lenV());
+ $("gpV").innerHTML=`<b>${Math.floor(gpG)}</b> h ${pad(gpG%1*60)}`;
+ $("gpH").textContent="Soit "+c+(c>1?" blocs":" bloc")+" de "+lenV()+" min. Une fois validé, il est fixé pour la journée.";
+ $("gpLess").disabled=gpG<=.5;$("gpMore").disabled=gpG>=16;
+}
+// lance fn tout de suite, ou après le choix de l'objectif si c'est le premier bloc du jour
+function withGoal(fn){
+ if(!ready||goalLocked()){fn();return}
+ gpG=goalClamp(mine.goal);gpFn=fn;gpDraw();$("gp").hidden=false;$("gpYes").focus();
+}
+const gpClose=()=>{$("gp").hidden=true;gpFn=null};
+$("gpLess").onclick=()=>{gpG=goalClamp(gpG-.5);gpDraw()};
+$("gpMore").onclick=()=>{gpG=goalClamp(gpG+.5);gpDraw()};
+$("gpNo").onclick=gpClose;
+$("gp").addEventListener("click",e=>{if(e.target===$("gp"))gpClose()});
+$("gpYes").onclick=()=>{const f=gpFn;gpClose();if(!f||!me)return;if(!goalLocked())goalFix(gpG);f()};
 
 // ---------- animations ----------
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -681,7 +733,7 @@ async function change(delta,o={}){
  busy=false;return ok;
 }
 $("moreBtn").onclick=()=>{histN+=14;render()};
-$("addBtn").onclick=()=>change(1);$("undoBtn").onclick=()=>change(-1);
+$("addBtn").onclick=()=>{if(($("logDate").value||TODAY)===studyDay(new Date()))withGoal(()=>change(1));else change(1)};$("undoBtn").onclick=()=>change(-1);
 
 // ---------- generic confirm dialog ----------
 let cfAction=null;
@@ -743,9 +795,13 @@ $("tStart").onclick=()=>{
  unlockAudio();if(tSync())return;
  if(T.st==="run"){T={...T,st:"pause",left:T.end-Date.now()};delete T.end}
  else if(T.st==="pause"){T={...T,st:"run",end:Date.now()+T.left};delete T.left}
- else{const m=lenV();T={st:"run",id:Date.now(),m,s:$("subj").value||"Non précisé",k:studyDay(new Date()),end:Date.now()+m*60000};tSaveLS();foOpen();return}
+ else{withGoal(tLaunch);return}
  tSaveLS();tDraw();
 };
+function tLaunch(){
+ if(tSync()||T.st!=="idle")return;
+ const m=lenV();T={st:"run",id:Date.now(),m,s:$("subj").value||"Non précisé",k:studyDay(new Date()),end:Date.now()+m*60000};tSaveLS();foOpen();
+}
 $("tReset").onclick=()=>askReset();
 $("tSave").onclick=()=>{if(tSync()||T.st==="idle")return;const done=Math.round((T.m*60000-left())/60000);if(done<1){status("Moins d'une minute, rien à enregistrer.");return}tCommit(done,"Bloc de "+done+" min enregistré.")};
 $("len").addEventListener("input",tDraw);
@@ -798,7 +854,7 @@ function extend(x){
  const b=$("fo").hidden?$("tTime"):$("clock"),r=b.getBoundingClientRect();toast("+"+x+" min",r.left+r.width/2,r.top-10);
 }
 $("fP5").onclick=()=>extend(5);$("fP10").onclick=()=>extend(10);$("tP5").onclick=()=>extend(5);
-addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("cf").hidden){$("cf").hidden=true;cfAction=null}else if(!$("ov").hidden)$("ov").hidden=true;else foClose()});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("gp").hidden)gpClose();else if(!$("cf").hidden){$("cf").hidden=true;cfAction=null}else if(!$("ov").hidden)$("ov").hidden=true;else foClose()});
 
 // ---------- views & tabs ----------
 function setTab(t){
@@ -944,7 +1000,7 @@ $("impIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f|
   }
   step="blocs";for(let i=0;i<rows.length;i+=500){const r=await sb.from("blocks").insert(rows.slice(i,i+500));if(r.error)throw r.error}
   step="journées";if(closed.length){const r=await sb.from("days").upsert(closed);if(r.error)throw r.error}
-  if(d.goal&&!mine.days[TODAY])await sb.from("profiles").update({goal_hours:Math.max(.5,Math.min(16,+d.goal))}).eq("id",me.id);
+  if(d.goal&&!goalLocked())await sb.from("profiles").update({goal_hours:Math.max(.5,Math.min(16,+d.goal))}).eq("id",me.id);
   step="rechargement";await refreshMine();
   im(rows.length?rows.length+" blocs importés sur "+new Set(rows.map(r=>r.day)).size+" jours. Les jours déjà présents ont été gardés.":"Rien de nouveau à importer : ces jours sont déjà dans ton compte.");
   if(rows.length)scrollTo({top:0,behavior:"smooth"});
@@ -994,7 +1050,7 @@ $("aForm").addEventListener("submit",async e=>{e.preventDefault();
 $("outBtn").onclick=async()=>{await sb.auth.signOut()};
 
 async function boot(session){
- if(!session){me=null;ready=false;stopLive();$("auth").hidden=false;$("aPass").value="";return}
+ if(!session){me=null;ready=false;goalMem=null;gpClose();stopLive();$("auth").hidden=false;$("aPass").value="";return}
  if(me&&me.id===session.user.id)return;
  if(!recovering)$("auth").hidden=true;status("Chargement…");
  if(me)stopLive();
