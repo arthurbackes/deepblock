@@ -1,0 +1,23 @@
+/* Petite carte de pause, en bas de l'écran */
+.pause {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 45;
+  width: min(460px, calc(100vw - 32px));
+  padding: 16px;
+  transform: translateX(-50%);
+  background: var(--sf2);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px #071a20aa;
+  animation: fade .3s ease;
+}
+.pause[hidden] { display: none; }
+.pause p {
+  margin: 0 2px 12px;
+  font: 500 20px Outfit, Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.pause div { display: flex; gap: 8px; }
+.pause div button { flex: 1 1 auto; padding: 0 8px; border-color: #35616d; }
