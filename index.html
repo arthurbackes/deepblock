@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Deepblock</title>
 <meta name="description" content="Suis tes blocs d'étude, garde tes stats sur tous tes appareils et compare-toi à tes amis.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
@@ -390,6 +390,87 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   </form>
  </div>
 </div>
+<style>
+/* ---------- téléphone (placé en dernier : prend le pas sur les styles plus haut) ---------- */
+button,a,label,.ringbox{touch-action:manipulation}
+.fo{justify-content:safe center;overflow:hidden auto}
+.sum{max-height:calc(100dvh - 32px);overflow-y:auto}
+@media(max-width:720px){
+ :root{--sab:env(safe-area-inset-bottom,0px)}
+ body{padding-bottom:calc(66px + var(--sab))}
+ section{padding:26px 0}
+ .wrap{padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+ /* en-tête sur une ligne, onglets en bas sous le pouce */
+ .top{padding-top:env(safe-area-inset-top,0px)}
+ .top .wrap{flex-wrap:nowrap;min-height:54px;gap:10px}
+ .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .top .ghost{flex:none;font-size:14px;padding:0 12px}
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:41;gap:8px;padding:8px 16px calc(8px + var(--sab));background:var(--bg);border-top:1px solid var(--line)}
+ .tabs button{flex:1;min-height:48px}
+ /* accueil */
+ .hero{padding:22px 0 24px;gap:26px}
+ .blocks{margin:6px 0 16px}
+ .log{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ .log select{grid-column:1/-1;width:100%}
+ .log input[type=date]{width:100%;padding:0 10px}
+ .len input{width:auto;flex:1}
+ .log button{width:100%;padding:0 4px;min-height:48px}
+ .tbtns{flex:1 0 auto}#tStart{flex:1}
+ #tStart{min-height:48px}
+ .tbtns:has(#tP5:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%}
+ .tbtns:has(#tP5:not([hidden])) button{padding:0 8px;line-height:1.2}
+ .close{width:100%;min-height:48px}
+ .ringbox{max-width:250px}.ringlbl span{max-width:140px;margin:4px auto 0;line-height:1.3;text-wrap:balance}
+ /* chiffres et graphiques */
+ .card{padding:14px}.timer{padding:16px}
+ .fig .num{font-size:28px}.glob .num{font-size:44px}
+ .figs,.dfigs{gap:10px}.dfigs p{font-size:13px;line-height:1.35}
+ .bars,.xax{gap:4px}
+ .bars{margin-top:44px}
+ .bar i{border-radius:6px 6px 3px 3px}
+ .bar em{writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);font-size:11px;line-height:1}
+ .gline span{background:var(--bg)}
+ .xax small{line-height:1.35}.xax .dj{display:block;font-size:10px}.xax .bl{display:none}
+ .drow,.dax{grid-template-columns:5.4em minmax(0,1fr) 3em}.drow .bk{display:none}
+ .subadd{flex-wrap:nowrap}.subadd input[type=text]{width:auto;flex:1}
+ .subadd input[type=color]{flex:none}.subadd .add{flex:none;padding:0 16px}
+ .hrow.head{grid-template-columns:minmax(0,1fr) 4.15em 5.3em}
+ .more{width:100%}
+ /* amis */
+ .lbtabs button{flex:1 1 auto;padding:4px 6px;font-size:14px;line-height:1.2}
+ .lb{grid-template-columns:7em minmax(0,1fr) 3.6em}
+ .addf input,.addf button{width:100%}
+ .frow{flex-wrap:nowrap;gap:8px}
+ .frow>span{flex:1;overflow-wrap:anywhere;line-height:1.35}
+ .frow button{flex:none;font-size:14px;padding:0 11px}
+ .viewbar .wrap{padding-top:8px;padding-bottom:8px;gap:6px 12px}.viewbar button{flex:1 0 auto}
+ /* timer plein écran et fenêtres */
+ .fo{gap:24px;padding:20px 16px calc(20px + var(--sab))}
+ .fpals{max-width:100%}
+ .fbar{flex:none;width:100%;max-width:420px}
+ .fbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%;max-width:420px}
+ .fbtns button{padding:0 8px;min-height:50px}
+ #fPause,#fSave{grid-column:1/-1}#fMin{grid-column:1/-1;background:transparent}
+ .sum{padding:24px 18px}
+ .sum .acts button{flex:1;min-height:48px}
+}
+@media(max-width:720px) and (orientation:portrait){
+ .clock{font-size:min(20.5vw,110px)}.clock:has(>:nth-child(6)){font-size:15vw}
+}
+@media(max-width:359px){
+ .log button,.log input,.tbtns button{font-size:15px}.log input[type=date]{padding:0 6px}
+ .who{display:none}
+}
+/* téléphone couché */
+@media(max-height:480px) and (orientation:landscape){
+ .fo{gap:10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+ .clock{font-size:min(13vw,34vh)}
+ .fsub{font-size:14px}
+ .fbtns{display:flex;flex-wrap:nowrap;max-width:none;gap:6px;width:auto}
+ .fbtns button{min-height:42px;font-size:13px;padding:0 10px;white-space:nowrap}
+ .fpals{flex-wrap:nowrap;overflow:hidden;min-height:0}
+}
+</style>
 <script>
 {
 // ===== Configuration : colle ici les infos de ton projet Supabase =====
@@ -593,7 +674,7 @@ function render(){
  const L=[];for(let i=13;i>=0;i--){const x=parse(TODAY);x.setDate(x.getDate()-i);L.push(iso(x))}
  const mx=Math.max(goal*60,...L.map(n));
  $("bars").innerHTML=L.map(k=>{const v=n(k);return `<div class="bar${k===TODAY?" today":""}" title="${dayName(k)}"><i style="height:${v/mx*88}%">${v?`<em>${hm(v).replace(" h ","h")}</em>`:""}</i></div>`}).join("")+`<div class="gline" style="bottom:${goal*60/mx*88}%"><span>objectif</span></div>`;
- $("xax").innerHTML=L.map(k=>`<small>${J[parse(k).getDay()]} ${parse(k).getDate()}<br><b class="bc">${cnt(k)?cnt(k)+" bl.":"–"}</b></small>`).join("");
+ $("xax").innerHTML=L.map(k=>`<small><span class="dj">${J[parse(k).getDay()]}</span> ${parse(k).getDate()}<br><b class="bc">${cnt(k)?cnt(k)+'<span class="bl"> bl.</span>':"–"}</b></small>`).join("");
  // history
  const t2m=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
  const studyMinute=t=>{const m=t2m(t)-360;return m<0?m+1440:m};
@@ -617,7 +698,7 @@ function render(){
   for(let m=A0;m<=A1;m+=step)ticks.push([m,+ft(m).slice(0,2)+"h"]);
   $("dtl").style.setProperty("--grid",step/(A1-A0)*100+"%");
   $("dax").innerHTML=`<span></span><div>${ticks.map(([m,h])=>`<span style="left:${P(m)}%">${h}</span>`).join("")}</div><span></span><span></span>`;
-  $("dtl").innerHTML=DS.map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i title="${ft(g.a)} → ${ft(g.e)}" style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb">${x.c} ${x.c>1?"blocs":"bloc"} · <b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
+  $("dtl").innerHTML=DS.map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i title="${ft(g.a)} → ${ft(g.e)}" style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb"><span class="bk">${x.c} ${x.c>1?"blocs":"bloc"} · </span><b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
  }else{$("dfigs").innerHTML="";$("dax").innerHTML="";$("dtl").innerHTML=`<p class="sub">Les heures apparaîtront après les premiers blocs.</p>`}
  // subjects
  const T={};act.forEach(k=>days[k].blocks.forEach(b=>{const s=b.s||"Non précisé";T[s]=(T[s]||0)+bm(b)}));
@@ -680,7 +761,7 @@ function frame(){
   if(p.sq)cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{cx.beginPath();cx.arc(0,0,p.r,0,7);cx.fill()}cx.restore()}
  cx.globalAlpha=1;raf=P.length?requestAnimationFrame(frame):0;
 }
-function toast(txt,x,y,cls){const t=document.createElement("div");t.className="toast"+(cls?" "+cls:"");t.textContent=txt;t.style.left=x+"px";t.style.top=y+"px";document.body.appendChild(t);setTimeout(()=>t.remove(),1900)}
+function toast(txt,x,y,cls){const t=document.createElement("div");t.className="toast"+(cls?" "+cls:"");t.textContent=txt;t.style.left=x+"px";t.style.top=y+"px";document.body.appendChild(t);const w=t.offsetWidth/2+8;if(w*2<innerWidth)t.style.left=Math.max(w,Math.min(innerWidth-w,x))+"px";setTimeout(()=>t.remove(),1900)}
 function again(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
 function countUp(from,to){
  const el=$("todayH"),t0=performance.now(),D=900;
@@ -726,7 +807,9 @@ async function goalPlay(wait=900){
   await new Promise(z=>setTimeout(z,wait)); // laisse finir le carillon du timer et le défilement
   if(!live())return;
   if(!reached()){stop();render();return}
-  if(ac){try{await Promise.race([ac.resume(),new Promise(z=>setTimeout(z,250))]);if(ac.state==="running")goalSound(ac,ac.currentTime+.03,ac.destination)}catch(e){}}
+  const son=await audioReady();
+  if(!live())return;
+  if(son)try{goalSound(ac,ac.currentTime+.03,ac.destination)}catch(e){console.warn("son de l'objectif",e)}
   const R=84,C=2*Math.PI*R,end=Math.round(n(TODAY)/(goal*60)*100);
   box.classList.remove("pop");box.classList.add("charge");
   $("ring").innerHTML=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="gArc" cx="100" cy="100" r="${R}" fill="none" stroke-width="14" stroke-linecap="round" transform="rotate(-90 100 100)"/><circle id="gTip" r="5" fill="#fff6dd"/>`;
@@ -870,6 +953,14 @@ async function tCommit(mins,msg,end,onClaim){
 }
 function tFinish(){tCommit(T.m,"Timer terminé : bloc de "+T.m+" min ajouté. Tu peux l'ajuster si besoin.",T.end,()=>{foClose();chime()})}
 const unlockAudio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+// L'audio peut dormir (tic-tac coupé, casque Bluetooth...) : on attend son réveil, 3 s au plus.
+async function audioReady(){
+ unlockAudio();if(!ac)return false;
+ const max=navigator.userActivation&&!navigator.userActivation.hasBeenActive?250:3000,t0=performance.now(); // sans aucun clic, le navigateur refuse le son
+ while(ac.state!=="running"&&performance.now()-t0<max)await new Promise(z=>setTimeout(z,30));
+ return ac.state==="running";
+}
+for(const ev of["pointerdown","keydown"])addEventListener(ev,unlockAudio,{once:true}); // réveil dès le premier geste, utile après un rechargement
 $("tStart").onclick=()=>{
  unlockAudio();if(tSync())return;
  if(T.st==="run"){T={...T,st:"pause",left:T.end-Date.now()};delete T.end}
