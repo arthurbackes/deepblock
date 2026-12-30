@@ -211,14 +211,14 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .dfigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
 .dfigs .num{font-size:30px;font-weight:500;line-height:1.1}.dfigs p{margin:4px 0 0;color:var(--mut);font-size:14px}
 .drow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;align-items:center;padding:8px 0;font-size:14px}
-.drow .tl{position:relative;height:22px;background:var(--sf);border-radius:6px}
+.drow .tl{position:relative;height:22px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px var(--grid,25%)) var(--sf);border-radius:6px}
 .drow .tl .span{position:absolute;top:0;bottom:0;border:1px solid var(--line);border-radius:6px;background:#ffffff08}
 .drow .tl i{position:absolute;top:4px;bottom:4px;border-radius:3px}
 .drow .hrs{font-variant-numeric:tabular-nums}
 .drow .nb{color:var(--mut);text-align:right;white-space:nowrap}.drow .nb b{color:var(--ink);font-weight:500}
-.dax{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;font-size:11px;color:var(--mut)}
-.dax div{position:relative;height:14px}.dax div span{position:absolute;transform:translateX(-50%)}
-@media(max-width:600px){.dfigs .num{font-size:22px}.drow,.dax{grid-template-columns:4.5em minmax(0,1fr) 7.5em}.drow .hrs{display:none}.dax span:nth-child(3){display:none}}
+.dax{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;font-size:14px;color:var(--mut)}
+.dax div{position:relative;height:14px}.dax div span{position:absolute;font-size:11px;transform:translateX(-50%)}
+@media(max-width:600px){.dfigs .num{font-size:22px}.drow,.dax{grid-template-columns:5.4em minmax(0,1fr) 7.5em;gap:10px}.drow .hrs{display:none}.dax>span:nth-child(3){display:none}.dax div span:nth-child(even){display:none}}
 </style>
  <h2>Début et fin de journée</h2>
  <p class="sub">Première séance, clôture et blocs de chaque jour étudié. Le cadre va du début du premier bloc à la fin de la journée.</p>
@@ -573,9 +573,13 @@ function render(){
  if(D.length){
   const av=f=>D.reduce((a,x)=>a+f(x),0)/D.length;
   $("dfigs").innerHTML=[[ft(av(x=>x.st)),"début moyen"],[ft(av(x=>x.en)),"fin moyenne"],[(act.reduce((a,k)=>a+cnt(k),0)/act.length).toFixed(1).replace(".",","),"blocs par jour en moyenne"]].map(f=>`<div class="card"><div class="num">${f[0]}</div><p>${f[1]}</p></div>`).join("");
-  const P=m=>Math.max(0,Math.min(100,m/1440*100)),ticks=[[0,"6h"],[180,"9h"],[360,"12h"],[540,"15h"],[720,"18h"],[900,"21h"],[1080,"0h"],[1260,"3h"]];
+  // échelle : de la première à la dernière heure étudiée sur les jours affichés (4 h minimum)
+  const DS=D.slice(0,14),A0=Math.floor(Math.min(...DS.map(x=>x.st))/60)*60,A1=Math.max(A0+240,Math.ceil(Math.max(...DS.map(x=>x.en))/60)*60);
+  const P=m=>(m-A0)/(A1-A0)*100,step=A1-A0<=420?60:A1-A0<=840?120:180,ticks=[];
+  for(let m=A0;m<=A1;m+=step)ticks.push([m,+ft(m).slice(0,2)+"h"]);
+  $("dtl").style.setProperty("--grid",step/(A1-A0)*100+"%");
   $("dax").innerHTML=`<span></span><div>${ticks.map(([m,h])=>`<span style="left:${P(m)}%">${h}</span>`).join("")}</div><span></span><span></span>`;
-  $("dtl").innerHTML=D.slice(0,14).map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i title="${ft(g.a)} → ${ft(g.e)}" style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb">${x.c} ${x.c>1?"blocs":"bloc"} · <b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
+  $("dtl").innerHTML=DS.map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i title="${ft(g.a)} → ${ft(g.e)}" style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb">${x.c} ${x.c>1?"blocs":"bloc"} · <b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
  }else{$("dfigs").innerHTML="";$("dax").innerHTML="";$("dtl").innerHTML=`<p class="sub">Les heures apparaîtront après les premiers blocs.</p>`}
  // subjects
  const T={};act.forEach(k=>days[k].blocks.forEach(b=>{const s=b.s||"Non précisé";T[s]=(T[s]||0)+bm(b)}));
