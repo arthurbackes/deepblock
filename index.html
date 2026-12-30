@@ -162,7 +162,6 @@ body.viewing #goal{pointer-events:none;opacity:.7}
     <div class="tbar"><i id="tProg"></i></div>
     <div class="trow"><div class="num" id="tTime">45:00</div>
      <div class="tbtns"><button class="add" id="tStart">Lancer le timer</button><button id="tP5" hidden>+5 min</button><button id="tSave" hidden>Enregistrer maintenant</button><button id="tReset" hidden>Réinitialiser</button></div></div>
-    <p class="tsub" id="tSub">À la fin, le bloc s'ajoute tout seul avec la matière et la durée choisies.</p>
     <p class="tsub" id="tEnd" hidden></p>
    </div>
     <button class="close own" id="closeBtn">Voir le bilan de la journée</button>
@@ -676,6 +675,7 @@ async function change(delta,o={}){
   render();
   tDraw();
   if(delta>0)celebrate(k,prev,n(TODAY),mm,ss);
+  try{localStorage.setItem("etude-maj-"+me.id,Date.now())}catch(e){} // les autres onglets rechargent leurs stats
   ok=true;status(delta>0?"Bloc ajouté, bravo.":"Bloc retiré.");
  }catch(e){status("Échec de l'enregistrement, vérifie ta connexion et réessaie.")}
  busy=false;return ok;
@@ -692,8 +692,20 @@ $("cfYes").onclick=()=>{$("cf").hidden=true;const f=cfAction;cfAction=null;f&&f(
 
 // ---------- timer ----------
 let TK="etude-timer";const T0=document.title;let T={st:"idle"},ac=null;
-const tLoad=()=>{T={st:"idle"};try{const v=JSON.parse(localStorage.getItem(TK)||"null");if(v&&v.st)T=v}catch(e){}};
-const tSaveLS=()=>{try{T.st==="idle"?localStorage.removeItem(TK):localStorage.setItem(TK,JSON.stringify(T))}catch(e){}pubLive()};
+// Le localStorage fait foi : tRaw est la dernière version connue ici, tSync reprend celle d'un autre onglet.
+let tRaw=null,lsOk=true;
+const tLoad=()=>{T={st:"idle"};try{tRaw=localStorage.getItem(TK);const v=JSON.parse(tRaw||"null");if(v&&v.st)T=v}catch(e){}};
+const tSaveLS=()=>{const v=T.st==="idle"?null:JSON.stringify(T);try{v===null?localStorage.removeItem(TK):localStorage.setItem(TK,v);tRaw=v;lsOk=true}catch(e){lsOk=false}pubLive()};
+function tSync(){ // true si un autre onglet a changé le timer
+ if(!lsOk)return false;
+ try{if(localStorage.getItem(TK)===tRaw)return false}catch(e){return false}
+ tLoad();pubLive();tDraw();return true;
+}
+const tLock=fn=>navigator.locks?navigator.locks.request("etude-commit",fn):fn(); // un seul onglet enregistre à la fois
+addEventListener("storage",e=>{
+ if(e.key===TK||e.key===null)tSync();
+ if(me&&ready&&!busy&&e.key==="etude-maj-"+me.id)refreshMine().then(tDraw).catch(()=>{});
+});
 const left=()=>T.st==="run"?T.end-Date.now():T.st==="pause"?T.left:lenV()*60000;
 const mmss=ms=>{const x=Math.max(0,Math.ceil(ms/1000));return (x>=3600?Math.floor(x/3600)+":"+pad(Math.floor(x/60)%60):Math.floor(x/60))+":"+pad(x%60)};
 function tDraw(){
@@ -706,8 +718,7 @@ function tDraw(){
  $("timer").classList.toggle("run",T.st==="run");
  $("tStart").textContent=T.st==="run"?"Pause":T.st==="pause"?"Reprendre":"Lancer le timer";
  $("tSave").hidden=$("tReset").hidden=$("tP5").hidden=T.st==="idle";
- $("tEnd").hidden=!finish;$("tEnd").textContent=finish?"Fin "+(T.st==="idle"?"prévue":"estimée")+" "+finishText+" · total après ce bloc : "+hm(totalAfter)+" ("+totalAfter+" min)":"";
- $("tSub").textContent=T.st==="idle"?"À la fin, le bloc s'ajoute tout seul avec la matière et la durée choisies.":(T.st==="run"?"En cours":"En pause")+" · "+T.s+" · bloc de "+T.m+" min";
+ $("tEnd").hidden=!finish;$("tEnd").textContent=finish?"Fin "+(T.st==="idle"?"prévue":"estimée")+" "+finishText+" · total après ce bloc : "+hm(totalAfter):"";
  document.title=T.st==="run"?mmss(l)+" · "+T0:T0;
  if(!$("fo").hidden){if(T.st==="idle"){foClose();return}
   flipSet(mmss(l).padStart(mmss(l).length>5?7:5,"0"));$("fProg").style.width=$("tProg").style.width;
@@ -716,27 +727,29 @@ function tDraw(){
 }
 function chime(){if(!ac)return;try{ac.resume();const t=ac.currentTime;[523.25,659.25,783.99].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.18,t+i*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+1.2);o.connect(g).connect(ac.destination);o.start(t+i*.22);o.stop(t+i*.22+1.3)})}catch(e){}}
 let committing=false;
-async function tCommit(mins,msg,end){
+async function tCommit(mins,msg,end,onClaim){
  if(committing)return;committing=true;
- const st=T;T={st:"idle"};tSaveLS();tDraw();
- const ok=await change(1,{k:st.k,m:mins,s:st.s,end});
- committing=false;
- if(!ok){T=st;tSaveLS();tDraw();setTimeout(()=>tCommit(mins,msg,end),3000);return}
- status(msg);
+ try{await tLock(async()=>{
+  if(tSync()||T.st==="idle")return; // déjà enregistré ou modifié dans un autre onglet
+  const st=T;T={st:"idle"};tSaveLS();tDraw();onClaim&&onClaim();
+  const ok=await change(1,{k:st.k,m:mins,s:st.s,end});
+  if(!ok){T=st;tSaveLS();tDraw();setTimeout(()=>{if(!tSync()&&T.st!=="idle"&&T.id===st.id)tCommit(mins,msg,end)},3000);return}
+  status(msg);
+ })}finally{committing=false}
 }
-function tFinish(){foClose();chime();tCommit(T.m,"Timer terminé : bloc de "+T.m+" min ajouté. Tu peux l'ajuster si besoin.",T.end)}
+function tFinish(){tCommit(T.m,"Timer terminé : bloc de "+T.m+" min ajouté. Tu peux l'ajuster si besoin.",T.end,()=>{foClose();chime()})}
 const unlockAudio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
 $("tStart").onclick=()=>{
- unlockAudio();
+ unlockAudio();if(tSync())return;
  if(T.st==="run"){T={...T,st:"pause",left:T.end-Date.now()};delete T.end}
  else if(T.st==="pause"){T={...T,st:"run",end:Date.now()+T.left};delete T.left}
- else{const m=lenV();T={st:"run",m,s:$("subj").value||"Non précisé",k:studyDay(new Date()),end:Date.now()+m*60000};tSaveLS();foOpen();return}
+ else{const m=lenV();T={st:"run",id:Date.now(),m,s:$("subj").value||"Non précisé",k:studyDay(new Date()),end:Date.now()+m*60000};tSaveLS();foOpen();return}
  tSaveLS();tDraw();
 };
 $("tReset").onclick=()=>askReset();
-$("tSave").onclick=()=>{const done=Math.round((T.m*60000-left())/60000);if(done<1){status("Moins d'une minute, rien à enregistrer.");return}tCommit(done,"Bloc de "+done+" min enregistré.")};
+$("tSave").onclick=()=>{if(tSync()||T.st==="idle")return;const done=Math.round((T.m*60000-left())/60000);if(done<1){status("Moins d'une minute, rien à enregistrer.");return}tCommit(done,"Bloc de "+done+" min enregistré.")};
 $("len").addEventListener("input",tDraw);
-setInterval(()=>{if(T.st==="run"){if(left()<=0){if(ready&&!committing)tFinish()}else tDraw()}},250);
+setInterval(()=>{tSync();if(T.st==="run"){if(left()<=0){if(ready&&!committing)tFinish()}else tDraw()}},250);
 setInterval(()=>{if(T.st==="idle")tDraw()},60000);
 // flip clock
 const FC=$("clock");let fcStr="";
@@ -775,11 +788,11 @@ $("fPause").onclick=()=>$("tStart").click();
 $("fSave").onclick=()=>{foClose();$("tSave").click()};
 function askReset(){
  const done=Math.round((T.m*60000-left())/60000);
- askConfirm("Réinitialiser le timer ?",done>=1?"Les "+done+" min déjà faites ne seront pas enregistrées.":"Le timer repartira de zéro.","Réinitialiser",()=>{foClose();T={st:"idle"};tSaveLS();tDraw();status("Timer réinitialisé.")});
+ askConfirm("Réinitialiser le timer ?",done>=1?"Les "+done+" min déjà faites ne seront pas enregistrées.":"Le timer repartira de zéro.","Réinitialiser",()=>{if(tSync())return;foClose();T={st:"idle"};tSaveLS();tDraw();status("Timer réinitialisé.")});
 }
 $("fReset").onclick=askReset;
 function extend(x){
- if(T.st==="idle"||T.m+x>480)return;
+ if(tSync()||T.st==="idle"||T.m+x>480)return;
  T.m+=x;if(T.st==="run")T.end+=x*60000;else T.left+=x*60000;
  tSaveLS();tDraw();
  const b=$("fo").hidden?$("tTime"):$("clock"),r=b.getBoundingClientRect();toast("+"+x+" min",r.left+r.width/2,r.top-10);
