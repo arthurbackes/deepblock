@@ -3,13 +3,20 @@
 
 let finDePause = null;      // heure de fin (en ms) quand une pause est en cours
 let minuteurDePause = null; // setInterval du décompte
+let dureePause = 10;        // en minutes, gardée jusqu'au rechargement de la page
+
+const PAUSE_MIN = 1;
+const PAUSE_MAX = 120;
+const PAS_PAUSE = 5; // les boutons − et + vont de 5 en 5
 
 function afficherPause(titre, boutons) {
   $("pauseTitre").textContent = titre;
-  $("pauseBoutons").replaceChildren(...boutons.map(({ texte, action }) => {
+  $("pauseChoix").hidden = true;
+  $("pauseBoutons").replaceChildren(...boutons.map(({ texte, action, principal }) => {
     const bouton = document.createElement("button");
     bouton.textContent = texte;
     bouton.onclick = action;
+    if (principal) bouton.className = "add";
     return bouton;
   }));
   $("pauseCarte").hidden = false;
@@ -18,11 +25,23 @@ function afficherPause(titre, boutons) {
 function choisirPause() {
   if (finDePause) return; // une pause est déjà en cours
   afficherPause("Pause de combien ?", [
-    { texte: "5 min", action: () => commencerPause(5) },
-    { texte: "10 min", action: () => commencerPause(10) },
-    { texte: "15 min", action: () => commencerPause(15) },
     { texte: "Annuler", action: fermerPause },
+    { texte: "C'est parti", action: validerPause, principal: true },
   ]);
+  $("pauseChoix").hidden = false;
+  reglerPause(dureePause);
+}
+
+function reglerPause(minutes) {
+  dureePause = Math.max(PAUSE_MIN, Math.min(PAUSE_MAX, Math.round(minutes) || dureePause));
+  $("pauseMinutes").value = dureePause;
+  $("pauseMoins").disabled = dureePause <= PAUSE_MIN;
+  $("pausePlus").disabled = dureePause >= PAUSE_MAX;
+}
+
+function validerPause() {
+  reglerPause(+$("pauseMinutes").value);
+  commencerPause(dureePause);
 }
 
 function commencerPause(minutes) {
@@ -55,3 +74,8 @@ function fermerPause() {
 }
 
 $("pauseBtn").onclick = choisirPause;
+// − et + vont au multiple de 5 voisin : 7 → 5 ou 10
+$("pauseMoins").onclick = () => reglerPause((Math.ceil(dureePause / PAS_PAUSE) - 1) * PAS_PAUSE || PAUSE_MIN);
+$("pausePlus").onclick = () => reglerPause((Math.floor(dureePause / PAS_PAUSE) + 1) * PAS_PAUSE);
+$("pauseMinutes").onchange = () => reglerPause(+$("pauseMinutes").value);
+$("pauseMinutes").onkeydown = (e) => { if (e.key === "Enter") validerPause(); };

@@ -26,7 +26,7 @@ HTML, CSS et JavaScript sans framework. Données et comptes : Supabase. Héberge
 2. **À chaque mise en ligne, augmenter le numéro `?v=`**, pour que les navigateurs prennent les nouveaux fichiers :
 
    ```bash
-   sed -i 's/?v=2"/?v=3"/' index.html
+   sed -i -E 's/\?v=[0-9]+/?v=4/' index.html   # 4 = numéro suivant
    ```
 
 Pour essayer en local, ouvrir `index.html` dans un navigateur.
