@@ -16,7 +16,7 @@ void main(){
  float w=(fbm(vec3(dir*2.5+20.,r*5.-t*.8))-.5)*max(d,0.)*1.5,c=cos(w),s=sin(w);
  vec2 q=mat2(c,-s,s,c)*dir;
  float tall=(.3+.95*smoothstep(.25,.75,fbm(vec3(q*2.2+40.,t*.45))))*mix(.42,1.2,smoothstep(-1.,.35,dir.y));
- float n=fbm(vec3(q*6.5+60.,r*8.-t*2.1));
+ float n=fbm(vec3(q*6.5+60.,r*8.-t*2.5));
  float body=1.-max(d,0.)/tall;
  float f=clamp(body*1.15+(n-.5)*2.1*smoothstep(0.,.25,d)-.12,0.,1.);
  f*=smoothstep(-.12,.02,d)*(1.-smoothstep(.78,1.1,d));
