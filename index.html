@@ -234,13 +234,14 @@ body.viewing #goal{pointer-events:none;opacity:.7}
 .drow .tl .span{position:absolute;top:0;bottom:0;border:1px solid var(--line);border-radius:6px;background:#ffffff08}
 .drow .tl i{position:absolute;top:4px;bottom:4px;border-radius:3px}
 .drow .hrs{font-variant-numeric:tabular-nums}
+.drow .dtog,.drow .dlist,.mob{display:none}
 .drow .nb{color:var(--mut);text-align:right;white-space:nowrap}.drow .nb b{color:var(--ink);font-weight:500}
 .dax{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em 8em;gap:12px;font-size:14px;color:var(--mut)}
 .dax div{position:relative;height:14px}.dax div span{position:absolute;font-size:11px;transform:translateX(-50%)}
 @media(max-width:600px){.dfigs .num{font-size:22px}.drow,.dax{grid-template-columns:5.4em minmax(0,1fr) 7.5em;gap:10px}.drow .hrs{display:none}.dax>span:nth-child(3){display:none}.dax div span:nth-child(even){display:none}}
 </style>
  <h2>Début et fin de journée</h2>
- <p class="sub">Première séance, clôture et blocs de chaque jour étudié. Le cadre va du début du premier bloc à la fin de la journée.</p>
+ <p class="sub">Première séance, clôture et blocs de chaque jour étudié. Le cadre va du début du premier bloc à la fin de la journée.<span class="mob"> Touche un jour pour voir ses blocs.</span></p>
  <div class="dfigs" id="dfigs"></div>
  <div class="dax" id="dax"></div>
  <div id="dtl"></div>
@@ -410,9 +411,13 @@ button,a,label,.ringbox{touch-action:manipulation}
  /* accueil */
  .hero{padding:22px 0 24px;gap:26px}
  .blocks{margin:6px 0 16px}
- .log{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
- .log select{grid-column:1/-1;width:100%}
- .log input[type=date]{width:100%;padding:0 10px}
+ /* matière + durée, puis la date seule sur sa ligne (Safari iPhone refuse de la rétrécir), puis les boutons */
+ .log{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .log select{grid-area:1/1/2/8;width:100%;text-overflow:ellipsis}
+ .log .len{grid-area:1/8/2/13}
+ .log input[type=date]{grid-area:2/1/3/13;-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;height:44px;line-height:42px;text-align:left}
+ .log input[type=date]::-webkit-date-and-time-value{text-align:left}
+ #addBtn{grid-area:3/1/4/8}#undoBtn{grid-area:3/8/4/13}
  .len input{width:auto;flex:1}
  .log button{width:100%;padding:0 4px;min-height:48px}
  .tbtns{flex:1 0 auto}#tStart{flex:1}
@@ -431,7 +436,25 @@ button,a,label,.ringbox{touch-action:manipulation}
  .bar em{writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);font-size:11px;line-height:1}
  .gline span{background:var(--bg)}
  .xax small{line-height:1.35}.xax .dj{display:block;font-size:10px}.xax .bl{display:none}
- .drow,.dax{grid-template-columns:5.4em minmax(0,1fr) 3em}.drow .bk{display:none}
+ .mob{display:inline}
+ .dax{display:block;position:sticky;top:calc(54px + env(safe-area-inset-top,0px));z-index:5;background:var(--bg);padding:8px 0 4px}
+ .dax>span{display:none}.dax div span:nth-child(even){display:inline}
+ .drow{grid-template-columns:auto minmax(0,1fr) auto 16px;gap:8px 10px;padding:12px 0 14px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+ .drow>span:first-child{font-weight:600}
+ .drow .hrs{display:block;grid-area:1/2;color:var(--mut);font-size:13px;white-space:nowrap}
+ .drow .nb{grid-area:1/3}
+ .drow .dtog{display:block;grid-area:1/4;width:16px;min-height:24px;height:24px;padding:0;border:0;background:none}
+ .drow .dtog::before{content:"";display:block;width:8px;height:8px;margin:0 auto;border:solid var(--mut);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+ .drow.open .dtog::before{transform:translateY(2px) rotate(-135deg)}
+ .drow .tl{grid-area:2/1/3/-1;height:36px;border-radius:9px}
+ .drow .tl .span{border-radius:9px}
+ .drow .tl i{top:5px;bottom:5px;border-radius:5px;box-shadow:0 0 0 1px var(--sf)}
+ .drow.open .dlist{display:grid;grid-area:3/1/4/-1;gap:2px;margin:2px 0 0;padding:0;list-style:none;cursor:default}
+ .dlist li{display:flex;align-items:center;gap:10px;min-height:34px;font-size:14px}
+ .dlist i{flex:none;width:12px;height:12px;border-radius:4px}
+ .dlist b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .dlist span{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+ .dlist em{font-style:normal;min-width:3.6em;text-align:right;white-space:nowrap}
  .subadd{flex-wrap:nowrap}.subadd input[type=text]{width:auto;flex:1}
  .subadd input[type=color]{flex:none}.subadd .add{flex:none;padding:0 16px}
  .hrow.head{grid-template-columns:minmax(0,1fr) 4.15em 5.3em}
@@ -458,8 +481,8 @@ button,a,label,.ringbox{touch-action:manipulation}
  .clock{font-size:min(20.5vw,110px)}.clock:has(>:nth-child(6)){font-size:15vw}
 }
 @media(max-width:359px){
- .log button,.log input,.tbtns button{font-size:15px}.log input[type=date]{padding:0 6px}
- .who{display:none}
+ .log button,.log input,.tbtns button{font-size:15px}
+ .who{display:none}.drow .bk{display:none}
 }
 /* téléphone couché */
 @media(max-height:480px) and (orientation:landscape){
@@ -639,6 +662,7 @@ void main(){
  return{set(v,fast){if(v&&!want){if(!gl)init();t0=performance.now();dur=fast?.45:1.3}want=v;kick()}};
 })();
 
+let openDays=null; // téléphone : jours dépliés dans « Début et fin de journée »
 let goalShow=false,goalBoom=false; // animation des 100 % en cours / instant de l'explosion
 function render(){
  TODAY=studyDay(new Date());
@@ -656,7 +680,7 @@ function render(){
  if(!goalShow){ // pendant l'animation des 100 %, c'est elle qui dessine l'anneau
  $("ring").innerHTML=segs;
  $("pct").textContent=Math.round(t/G*100)+"%";
- $("ringSub").textContent=t>=G?"objectif atteint":"de l'objectif ("+hm(G-t)+" à faire)";
+ $("ringSub").textContent=t>=G?"objectif atteint":"de l'objectif ("+(hm(G-t)+" à faire)").replace(/ /g,"\u00a0");
  }
  $("closeBtn").disabled=!c;$("closeBtn").style.opacity=c?1:.4;
  // figures
@@ -698,7 +722,8 @@ function render(){
   for(let m=A0;m<=A1;m+=step)ticks.push([m,+ft(m).slice(0,2)+"h"]);
   $("dtl").style.setProperty("--grid",step/(A1-A0)*100+"%");
   $("dax").innerHTML=`<span></span><div>${ticks.map(([m,h])=>`<span style="left:${P(m)}%">${h}</span>`).join("")}</div><span></span><span></span>`;
-  $("dtl").innerHTML=DS.map(x=>`<div class="drow"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i title="${ft(g.a)} → ${ft(g.e)}" style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb"><span class="bk">${x.c} ${x.c>1?"blocs":"bloc"} · </span><b>${hm(n(x.k)).replace(" h ","h")}</b></span></div>`).join("");
+  if(!openDays)openDays=new Set([DS[0].k]);
+  $("dtl").innerHTML=DS.map(x=>`<div class="drow${openDays.has(x.k)?" open":""}" data-day="${x.k}"><span>${x.k===TODAY?"Aujourd'hui":esc(parse(x.k).toLocaleDateString("fr-BE",{weekday:"short",day:"numeric"}))}</span><div class="tl" title="${ft(x.st)} → ${ft(x.en)}"><span class="span" style="left:${P(x.st)}%;width:${P(x.en)-P(x.st)}%"></span>${x.segs.map(g=>`<i title="${ft(g.a)} → ${ft(g.e)}" style="left:${P(g.a)}%;width:${Math.max(.6,P(g.e)-P(g.a))}%;background:${g.c}"></i>`).join("")}</div><span class="hrs">${ft(x.st)} → ${ft(x.en)}</span><span class="nb"><span class="bk">${x.c} ${x.c>1?"blocs":"bloc"} · </span><b>${hm(n(x.k)).replace(" h ","h")}</b></span><button class="dtog" aria-expanded="${openDays.has(x.k)}" aria-label="Blocs du ${esc(dayName(x.k))}"></button><ul class="dlist">${days[x.k].blocks.map(b=>({b,e:/^\d\d:\d\d$/.test(b.at||"")?studyMinute(b.at):1e9})).sort((p,q)=>p.e-q.e).map(({b,e})=>`<li><i style="background:${col(b.s||"Non précisé")}"></i><b>${esc(b.s||"Non précisé")}</b><span>${e<1e9?blockTimes(b):"horaire inconnu"}</span><em>${bm(b)} min</em></li>`).join("")}</ul></div>`).join("");
  }else{$("dfigs").innerHTML="";$("dax").innerHTML="";$("dtl").innerHTML=`<p class="sub">Les heures apparaîtront après les premiers blocs.</p>`}
  // subjects
  const T={};act.forEach(k=>days[k].blocks.forEach(b=>{const s=b.s||"Non précisé";T[s]=(T[s]||0)+bm(b)}));
@@ -894,6 +919,10 @@ async function change(delta,o={}){
  }catch(e){status("Échec de l'enregistrement, vérifie ta connexion et réessaie.")}
  busy=false;return ok;
 }
+$("dtl").addEventListener("click",e=>{
+ const d=e.target.closest(".drow");if(!d||e.target.closest(".dlist")||!matchMedia("(max-width:720px)").matches)return;
+ const on=d.classList.toggle("open");openDays[on?"add":"delete"](d.dataset.day);d.querySelector(".dtog").setAttribute("aria-expanded",on);
+});
 $("moreBtn").onclick=()=>{histN+=14;render()};
 $("addBtn").onclick=()=>{unlockAudio();if(($("logDate").value||TODAY)===studyDay(new Date()))withGoal(()=>change(1));else change(1)};$("undoBtn").onclick=()=>change(-1);
 
